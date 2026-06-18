@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Selenium WebDriver — Introdução &amp; Instalação</title>
+    <meta name="description" content="Apresentação sobre Selenium WebDriver 4 + Mocha + Chai: E2E, API, POM, tags e testflow-selenium." />
+
+    <link rel="icon" href="assets/selenium-logo.svg" type="image/svg+xml" />
+    <script>
+      (function () {
+        var path = location.pathname
+        var last = path.split('/').filter(Boolean).pop() || ''
+        if (/\.html?$/i.test(last)) return
+
+        var base
+        var slidesIdx = path.indexOf('/slides')
+        if (slidesIdx !== -1) {
+          base = path.substring(0, slidesIdx + '/slides'.length) + '/'
+        } else {
+          base = path.replace(/\/index$/i, '')
+          if (!base.endsWith('/')) base += '/'
+        }
+
+        var b = document.createElement('base')
+        b.href = base
+        document.head.appendChild(b)
+      })()
+    </script>
+    <script>
+      (function () {
+        var k = 'wd-docs-theme'
+        var t = localStorage.getItem(k)
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.setAttribute('data-theme', t)
+      })()
+    </script>
+    <link rel="stylesheet" href="../../node_modules/reveal.js/dist/reveal.css" />
+    <link id="reveal-theme" rel="stylesheet" href="../../node_modules/reveal.js/dist/theme/black.css" />
+    <link id="hljs-theme" rel="stylesheet" href="../../node_modules/highlight.js/styles/github-dark.css" />
+    <link rel="stylesheet" href="css/themes.css" />
+    <link rel="stylesheet" href="css/theme-toggle.css" />
+    <link rel="stylesheet" href="css/theme-selenium.css" />
+    <link rel="stylesheet" href="css/theme-light.css" />
+    <link rel="stylesheet" href="css/icons.css" />
+    <script>
+      if (window.location.search.match(/print-pdf/gi)) {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.type = 'text/css'
+        link.href = 'css/print-pdf.css'
+        document.head.appendChild(link)
+      }
+    </script>
+  </head>
+  <body>
+    <button type="button" class="theme-toggle theme-toggle--floating" aria-label="Toggle theme">
+      <span class="theme-toggle-icon theme-toggle-icon--dark" aria-hidden="true">☀</span>
+      <span class="theme-toggle-icon theme-toggle-icon--light" aria-hidden="true">☾</span>
+    </button>
+    <div class="footer-bar" aria-hidden="true"></div>
+
+    <div class="reveal">
+      <div class="slides">
+
+        <section class="slide-title" data-auto-animate>
+          <div class="logo-wrap">
+            <img src="assets/selenium-logo.svg" alt="Selenium logo" width="72" height="72" />
+            <span class="wordmark">Selenium</span>
+          </div>
+          <h1>WebDriver 4 + Mocha + Chai</h1>
+          <p class="subtitle">Instalação, E2E, API, Page Objects e testflow-selenium</p>
+          <span class="badge">Chrome · JavaScript · Allure · GitHub Actions</span>
+        </section>
+
+        <section>
+          <h2>O que é o Selenium WebDriver 4?</h2>
+          <p class="fragment fade-up">
+            Padrão <strong>W3C WebDriver</strong> para automação de browsers —
+            controla Chrome, Firefox e Safari via protocolo HTTP, com bindings em várias linguagens.
+          </p>
+          <ul class="fragment fade-up">
+            <li><strong>Selenium 4</strong> — API unificada, Selenium Manager gerencia drivers</li>
+            <li>Pacote npm <code>selenium-webdriver</code> — cliente oficial para Node.js</li>
+            <li>Neste projeto: <strong>Chrome headless</strong> via <code>Builder().forBrowser('chrome')</code></li>
+            <li>TestFlow na porta <code>5050</code> — mesma app dos suites Cypress/Playwright</li>
+            <li>Screenshots on failure, Allure report, tags Mocha (<code>@smoke</code>, <code>@regression</code>)</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Por que Mocha + Chai?</h2>
+          <div class="feature-grid">
+            <div class="feature-card fragment fade-up">
+              <h4 class="icon-heading"><img src="assets/logos/mocha.svg" alt="" class="tool-icon" aria-hidden="true" /> Runner maduro</h4>
+              <p><code>describe</code> / <code>it</code>, hooks globais, timeout configurável e grep por tag.</p>
+            </div>
+            <div class="feature-card fragment fade-up">
+              <h4 class="icon-heading"><img src="assets/logos/chai.svg" alt="" class="tool-icon" aria-hidden="true" /> Assertions legíveis</h4>
+              <p><code>expect(x).to.equal(y)</code> — BDD style, familiar para quem vem de Jest/Mocha.</p>
+            </div>
+            <div class="feature-card fragment fade-up">
+              <h4 class="icon-heading"><img src="assets/logos/selenium.svg" alt="" class="tool-icon" aria-hidden="true" /> Stack enxuta</h4>
+              <p>Sem framework extra — WebDriver direto + helpers próprios (<code>getByTestId</code>).</p>
+            </div>
+            <div class="feature-card fragment fade-up">
+              <h4 class="icon-heading"><img src="assets/logos/allure.svg" alt="" class="tool-icon" aria-hidden="true" /> Relatórios</h4>
+              <p><code>allure-mocha</code> no CI · <code>mochawesome</code> local — HTML rico com screenshots.</p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Pré-requisitos</h2>
+          <div class="two-col">
+            <div>
+              <h3>Ambiente</h3>
+              <ul class="tool-list" style="font-size: 0.72em;">
+                <li class="fragment fade-up"><img src="assets/logos/nodejs.svg" alt="" class="tool-icon" aria-hidden="true" /><span><strong>Node.js</strong> 20+ (CI usa 24)</span></li>
+                <li class="fragment fade-up"><img src="assets/logos/npm.svg" alt="" class="tool-icon" aria-hidden="true" /><span><strong>npm</strong> — instala deps e roda Mocha</span></li>
+                <li class="fragment fade-up"><img src="assets/logos/googlechrome.svg" alt="" class="tool-icon" aria-hidden="true" /><span><strong>Google Chrome</strong> — browser padrão</span></li>
+                <li class="fragment fade-up"><img src="assets/logos/docker.svg" alt="" class="tool-icon" aria-hidden="true" /><span><strong>Docker</strong> — TestFlow na porta <code>5050</code></span></li>
+                <li class="fragment fade-up"><img src="assets/icons/testflow.svg" alt="" class="tool-icon" aria-hidden="true" /><span>App <strong>TestFlow</strong> (<code>qaschool/testflow</code>)</span></li>
+              </ul>
+            </div>
+            <div class="terminal fragment fade-up">
+              <div class="terminal-header">
+                <span class="terminal-dot red"></span>
+                <span class="terminal-dot yellow"></span>
+                <span class="terminal-dot green"></span>
+              </div>
+              <div class="terminal-body">
+                <div><span class="prompt">$</span> node --version</div>
+                <div>v20.x.x</div>
+                <br />
+                <div><span class="prompt">$</span> docker run -p 5050:5050 qaschool/testflow:latest</div>
+                <div class="comment"># curl http://localhost:5050/health</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <section>
+            <h2>Instalação do ambiente por SO</h2>
+            <p style="font-size: 0.75em; color: var(--wd-muted);">
+              Antes de clonar:
+              <span class="tool-inline"><img src="assets/logos/nodejs.svg" alt="" class="tool-icon" width="16" height="16" aria-hidden="true" /><strong>Node 20+</strong></span>,
+              <span class="tool-inline"><img src="assets/logos/git.svg" alt="" class="tool-icon" width="16" height="16" aria-hidden="true" /><strong>Git</strong></span> e
+              <span class="tool-inline"><img src="assets/logos/docker.svg" alt="" class="tool-icon" width="16" height="16" aria-hidden="true" /><strong>Docker</strong></span>
+              (TestFlow na porta 5050).
+            </p>
+          </section>
+
+          <section>
+            <h2 class="icon-heading"><img src="assets/icons/apple.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> macOS</h2>
+            <div class="two-col" style="font-size: 0.62em;">
+              <div>
+                <h3 class="icon-heading"><img src="assets/icons/homebrew.svg" alt="" class="tool-icon" aria-hidden="true" /> Homebrew (recomendado)</h3>
+                <pre><code class="hljs bash">brew install node@20 git
+brew link --overwrite node@20
+brew install --cask google-chrome docker
+
+node --version   # v20+
+git --version</code></pre>
+              </div>
+              <div>
+                <h3 class="icon-heading"><img src="assets/logos/docker.svg" alt="" class="tool-icon" aria-hidden="true" /> TestFlow</h3>
+                <pre><code class="hljs bash">docker run --rm -p 5050:5050 qaschool/testflow:latest
+
+# alternativa: nvm
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+nvm install 20 && nvm use 20</code></pre>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2 class="icon-heading"><img src="assets/icons/windows.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> Windows</h2>
+            <div class="two-col" style="font-size: 0.62em;">
+              <div>
+                <h3 class="icon-heading"><img src="assets/icons/winget.svg" alt="" class="tool-icon" aria-hidden="true" /> winget (Windows 10/11)</h3>
+                <pre><code class="hljs powershell">winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+winget install Google.Chrome
+winget install Docker.DockerDesktop
+
+node --version
+git --version</code></pre>
+              </div>
+              <div>
+                <h3>TestFlow + npm</h3>
+                <pre><code class="hljs bash">docker run --rm -p 5050:5050 qaschool/testflow:latest
+
+git clone https://github.com/lflucasferreira/testflow-selenium.git
+cd testflow-selenium && npm install</code></pre>
+                <p style="font-size: 0.9em; color: var(--wd-muted); margin-top: 0.5em;">
+                  Use <span class="tool-inline"><img src="assets/icons/powershell.svg" alt="" class="tool-icon" width="14" height="14" aria-hidden="true" /><strong>PowerShell</strong></span> ou
+                  <span class="tool-inline"><img src="assets/icons/git.svg" alt="" class="tool-icon" width="14" height="14" aria-hidden="true" /><strong>Git Bash</strong></span> para os comandos npm.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2 class="icon-heading"><img src="assets/icons/linux.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> Linux (CI e local)</h2>
+            <div class="two-col" style="font-size: 0.62em;">
+              <div>
+                <h3>Debian / Ubuntu</h3>
+                <pre><code class="hljs bash">curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+
+# Chrome headless (CI pattern)
+sudo apt-get install -y google-chrome-stable</code></pre>
+              </div>
+              <div>
+                <h3>Docker + suite</h3>
+                <pre><code class="hljs bash">sudo apt-get install -y docker.io
+sudo usermod -aG docker $USER   # relogar depois
+
+docker run --rm -p 5050:5050 qaschool/testflow:latest
+npm ci && npm run test:smoke</code></pre>
+                <p style="font-size: 0.9em; color: var(--wd-muted);">
+                  Selenium Manager baixa o ChromeDriver compatível automaticamente.
+                </p>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section>
+          <h2>Instalação — testflow-selenium</h2>
+          <ol class="steps">
+            <li class="fragment fade-up">
+              <div>
+                <strong>Clone e instale</strong><br />
+                <code>git clone https://github.com/lflucasferreira/testflow-selenium.git</code><br />
+                <code>cd testflow-selenium && npm install</code>
+              </div>
+            </li>
+            <li class="fragment fade-up">
+              <div>
+                <strong>Configure env (opcional)</strong><br />
+                <code>cp .env.example .env</code> — <code>BASE_URL</code>, <code>HEADLESS</code>, credenciais demo
+              </div>
+            </li>
+            <li class="fragment fade-up">
+              <div>
+                <strong>Suba TestFlow</strong><br />
+                <code>docker run -p 5050:5050 qaschool/testflow:latest</code>
+              </div>
+            </li>
+            <li class="fragment fade-up">
+              <div>
+                <strong>Rode os testes</strong><br />
+                <code>npm test</code> · <code>npm run test:smoke</code> · <code>npm run test:api</code>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section>
+          <h2>Estrutura do projeto</h2>
+          <div class="two-col">
+            <pre class="fragment fade-up"><code class="hljs">testflow-selenium/
+├── .mocharc.cjs          # Mocha + Allure/mochawesome
+├── config/env.js         # BASE_URL, headless, credenciais
+├── support/
+│   ├── driver.js         # Builder + Chrome options
+│   ├── helpers.js        # getByTestId, waits, screenshots
+│   ├── auth.js           # loginViaApi, visitWithSession
+│   └── api.js            # fetch + publicRequest
+├── pages/                # Page Object Model
+├── tests/                # 11 arquivos *.test.js
+│   └── hooks.js          # beforeAll/afterEach global
+└── scripts/              # wd-run.sh, Allure, Pages</code></pre>
+            <ul class="fragment fade-up" style="font-size: 0.72em;">
+              <li><code>pages/</code> — ações e assertions por tela</li>
+              <li><code>support/auth.js</code> — seed de sessão via API</li>
+              <li><code>tests/**/*.test.js</code> — Mocha + Chai</li>
+              <li>Tags: <code>@smoke</code> · <code>@regression</code> · <code>@api</code> · <code>@critical</code></li>
+              <li><strong>11 arquivos</strong> — E2E + API (sem a11y, visual ou component testing isolado)</li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>Configuração — driver &amp; Mocha</h2>
+          <pre class="fragment fade-up"><code class="language-javascript">// support/driver.js
+const driver = await new Builder()
+  .forBrowser('chrome')
+  .setChromeOptions(options)  // --headless=new, window-size
+  .build()
+
+// .mocharc.cjs
+module.exports = {
+  require: ['tests/hooks.js'],
+  timeout: 120000,
+  reporter: process.env.CI ? 'allure-mocha' : 'mochawesome',
+  spec: 'tests/**/*.test.js',
+}</code></pre>
+          <p class="fragment fade-up" style="font-size: 0.58em; color: var(--wd-muted);">
+            <code>tests/hooks.js</code> cria o WebDriver uma vez, expõe <code>getHelpers()</code> global e tira screenshot em falha.
+          </p>
+        </section>
+
+        <section>
+          <h2>Seu primeiro teste</h2>
+          <pre class="fragment fade-up"><code class="language-javascript">// tests/auth/login.test.js
+const LoginPage = require('../../pages/LoginPage')
+const { getConfig } = require('../../support/driver')
+
+describe('Authentication @regression', function () {
+  beforeEach(async function () {
+    const helpers = getHelpers()
+    await clearSession(helpers)
+    loginPage = new LoginPage(helpers)
+    await loginPage.open()
+  })
+
+  it('logs in via UI and redirects to dashboard @smoke @critical', async function () {
+    const config = getConfig()
+    await loginPage.loginWith(config.demoEmail, config.demoPassword)
+    await loginPage.shouldRedirectToDashboard()
+  })
+})</code></pre>
+        </section>
+
+        <!-- WebDriver API -->
+        <section>
+          <section>
+            <h2>Navegação &amp; browser</h2>
+            <table class="compare-table compact fragment fade-up">
+              <thead>
+                <tr><th>API</th><th>Uso no TestFlow</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>driver.get(url)</code></td><td>Abrir login, dashboard, páginas <code>/web/*.html</code></td></tr>
+                <tr><td><code>driver.getCurrentUrl()</code></td><td>Assert redirect pós-login</td></tr>
+                <tr><td><code>driver.getTitle()</code></td><td>Smoke — título da página</td></tr>
+                <tr><td><code>driver.executeScript(fn)</code></td><td>sessionStorage, skip onboarding tour</td></tr>
+                <tr><td><code>driver.wait(until…)</code></td><td>Explicit wait por condição</td></tr>
+                <tr><td><code>driver.takeScreenshot()</code></td><td>Allure attachment on failure</td></tr>
+                <tr><td><code>driver.manage().window()</code></td><td>Viewport 1280×800</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section>
+            <h2>Elementos — find &amp; interact</h2>
+            <table class="compare-table compact fragment fade-up">
+              <thead>
+                <tr><th>API</th><th>Exemplo TestFlow</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>By.css('[data-testid="…"]')</code></td><td>Locator principal do projeto</td></tr>
+                <tr><td><code>findElement / findElements</code></td><td>Um ou múltiplos elementos</td></tr>
+                <tr><td><code>.click()</code></td><td>Submit, sidebar, nav links</td></tr>
+                <tr><td><code>.sendKeys(text)</code></td><td>Email, senha, busca</td></tr>
+                <tr><td><code>.clear()</code></td><td>Limpar campo antes de fill</td></tr>
+                <tr><td><code>.getText()</code></td><td>KPIs, erros, labels</td></tr>
+                <tr><td><code>.getAttribute(name)</code></td><td>placeholder, type=password</td></tr>
+                <tr><td><code>until.elementIsVisible</code></td><td>Wait explícito no helper</td></tr>
+                <tr><td><code>Select(element)</code></td><td>Dropdowns run-suite, run-env</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section>
+            <h2>Assertions — Chai</h2>
+            <table class="compare-table compact fragment fade-up">
+              <thead>
+                <tr><th>Assertion</th><th>Exemplo</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>expect(x).to.equal(y)</code></td><td>Status HTTP, contadores</td></tr>
+                <tr><td><code>expect(x).to.be.true</code></td><td>Botão submit habilitado</td></tr>
+                <tr><td><code>expect(x).to.include(str)</code></td><td>URL contém <code>/web/dashboard.html</code></td></tr>
+                <tr><td><code>expect(x).to.be.an('array')</code></td><td>Lista de users na API</td></tr>
+                <tr><td><code>expect(x).to.match(regex)</code></td><td>Formato de email válido</td></tr>
+                <tr><td>Page Object throws</td><td><code>shouldRedirectToDashboard()</code> — erro descritivo</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section>
+            <h2>Helpers — <code>getByTestId</code></h2>
+            <pre class="fragment fade-up"><code class="language-javascript">// support/helpers.js
+async getByTestId(testId, timeout = TIMEOUTS.DEFAULT) {
+  return this.waitForVisible(
+    By.css(`[data-testid="${testId}"]`), timeout
+  )
+}
+
+async clickByTestId(testId) {
+  const el = await this.getByTestId(testId)
+  await el.click()
+}
+
+async typeByTestId(testId, text) {
+  const el = await this.getByTestId(testId)
+  await el.clear()
+  await el.sendKeys(text)
+}</code></pre>
+            <div class="command-tags fragment fade-up">
+              <span class="cmd-tag">getByTestId</span>
+              <span class="cmd-tag">clickByTestId</span>
+              <span class="cmd-tag">typeByTestId</span>
+              <span class="cmd-tag">getTextByTestId</span>
+              <span class="cmd-tag">countByTestIdPrefix</span>
+            </div>
+          </section>
+        </section>
+
+        <!-- Auth & API -->
+        <section>
+          <section>
+            <h2>Auth via API</h2>
+            <pre class="fragment fade-up"><code class="language-javascript">// support/auth.js
+async function loginViaApi(helpers, email, password) {
+  const res = await fetch(`${config.baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  const body = await res.json()
+  cachedAuth = { email, token: body.token, name: body.user?.name }
+  return cachedAuth
+}
+
+async function visitWithSession(helpers, path) {
+  await seedAuthSession(helpers)  // sessionStorage sandbox-auth
+  await helpers.driver.get(`${config.baseUrl}${path}`)
+}</code></pre>
+            <p class="fragment fade-up" style="font-size: 0.58em; color: var(--wd-muted);">
+              Evita login UI repetido — specs focam na feature sob teste.
+            </p>
+          </section>
+
+          <section>
+            <h2>API tests — fetch + Ajv</h2>
+            <pre class="fragment fade-up"><code class="language-javascript">// tests/api/auth.api.test.js
+const { publicRequest } = require('../../support/api')
+const { validateWithSchema } = require('../../support/schemaValidator')
+
+describe('API @api @regression — POST /api/auth/login', function () {
+  it('returns status 200 @smoke @api', async function () {
+    const res = await publicRequest('/api/auth/login', {
+      method: 'POST', body: VALID,
+    })
+    expect(res.status).to.equal(200)
+  })
+
+  it('validates response against auth-login schema', function () {
+    validateWithSchema(res.body, loadFixture('schemas/auth-login.json'))
+  })
+})</code></pre>
+            <pre class="fragment fade-up" style="margin-top: 0.5em;"><code class="language-bash">npm run test:api   # sem browser — só Node.js + fetch</code></pre>
+          </section>
+
+          <section>
+            <h2>Tags Mocha — @smoke @regression</h2>
+            <table class="compare-table compact fragment fade-up">
+              <thead>
+                <tr><th>Tag</th><th>Uso</th><th>Comando</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>@smoke</code></td><td>Fluxos críticos rápidos</td><td><code>npm run test:smoke</code></td></tr>
+                <tr><td><code>@regression</code></td><td>Cobertura ampla E2E</td><td><code>npm run test:regression</code></td></tr>
+                <tr><td><code>@api</code></td><td>Contratos REST</td><td><code>npm run test:api</code></td></tr>
+                <tr><td><code>@critical</code></td><td>Login, navegação essencial</td><td><code>npm run test:critical</code></td></tr>
+              </tbody>
+            </table>
+            <p class="fragment fade-up" style="font-size: 0.58em; color: var(--wd-muted);">
+              Tags no título do <code>describe</code> ou <code>it</code> — filtradas via <code>scripts/wd-run.sh --grep '@smoke'</code>.
+            </p>
+          </section>
+        </section>
+
+        <!-- POM -->
+        <section>
+          <section>
+            <h2>Page Object Model (POM)</h2>
+            <div class="pom-diagram fragment fade-up">
+              <div class="pom-box">
+                <h4>Test (.test.js)</h4>
+                <ul>
+                  <li>describe / it (Mocha)</li>
+                  <li>Given / When / Then</li>
+                  <li>Sem seletores espalhados</li>
+                </ul>
+              </div>
+              <div class="pom-arrow">→</div>
+              <div class="pom-box">
+                <h4>Page Object</h4>
+                <ul>
+                  <li><code>helpers.getByTestId</code></li>
+                  <li>Actions (<code>loginWith</code>)</li>
+                  <li>Assertions (<code>shouldRedirect…</code>)</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2>Page Objects do TestFlow</h2>
+            <div class="page-map fragment fade-up">
+              <div class="page-map-item">LoginPage.js <span>auth, validação, API toggle</span></div>
+              <div class="page-map-item">DashboardPage.js <span>KPIs, activity, new run modal</span></div>
+              <div class="page-map-item">TeamPage.js <span>tabela, invite, inline edit</span></div>
+              <div class="page-map-item">SettingsPage.js <span>forms, toggles, save</span></div>
+              <div class="page-map-item">WizardPage.js <span>multi-step, review</span></div>
+              <div class="page-map-item">BasePage.js <span>helpers + config compartilhados</span></div>
+            </div>
+          </section>
+        </section>
+
+        <section>
+          <h2>Cobertura da suíte — 11 arquivos</h2>
+          <table class="compare-table fragment fade-up" style="font-size: 0.52em;">
+            <thead>
+              <tr><th>Área</th><th>Arquivo</th><th>Tag</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Smoke</td><td>smoke/navigation.test.js</td><td><code>@smoke</code></td></tr>
+              <tr><td>Auth</td><td>auth/login.test.js</td><td><code>@regression</code></td></tr>
+              <tr><td>Dashboard</td><td>dashboard/dashboard.test.js</td><td><code>@regression</code></td></tr>
+              <tr><td>Team / Settings</td><td>team/ · settings/</td><td><code>@regression</code></td></tr>
+              <tr><td>Wizard / Advanced</td><td>wizard/ · advanced/</td><td><code>@regression</code></td></tr>
+              <tr><td>Activity / States</td><td>activity/ · states/</td><td><code>@regression</code></td></tr>
+              <tr><td>Components page</td><td>components/components.test.js</td><td><code>@regression</code></td></tr>
+              <tr><td>API</td><td>api/auth.api.test.js</td><td><code>@api</code></td></tr>
+            </tbody>
+          </table>
+          <p class="fragment fade-up" style="font-size: 0.58em; color: var(--wd-muted); margin-top: 0.8em;">
+            Sem suites de a11y (axe), regressão visual ou component testing isolado — foco em E2E browser + API REST.
+          </p>
+        </section>
+
+        <section>
+          <section>
+            <h2>Comandos npm</h2>
+            <table class="compare-table compact">
+              <thead>
+                <tr><th>Comando</th><th>Descrição</th></tr>
+              </thead>
+              <tbody>
+                <tr class="group-row"><td colspan="2">Execução principal</td></tr>
+                <tr><td><code>npm test</code></td><td>Suite E2E completa (Mocha)</td></tr>
+                <tr><td><code>npm run test:headed</code></td><td>Browser visível (<code>HEADLESS=false</code>)</td></tr>
+                <tr><td><code>npm run test:smoke</code></td><td>Filtra <code>@smoke</code></td></tr>
+                <tr><td><code>npm run test:regression</code></td><td>Filtra <code>@regression</code></td></tr>
+                <tr><td><code>npm run test:api</code></td><td>Só <code>tests/api/**</code> — sem browser</td></tr>
+                <tr><td><code>npm run test:critical</code></td><td>Filtra <code>@critical</code></td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section>
+            <h2>Comandos npm — por feature</h2>
+            <table class="compare-table compact">
+              <thead>
+                <tr><th>Comando</th><th>Descrição</th></tr>
+              </thead>
+              <tbody>
+                <tr class="group-row"><td colspan="2">Por pasta</td></tr>
+                <tr><td><code>npm run test:auth</code></td><td><code>tests/auth/**</code></td></tr>
+                <tr><td><code>npm run test:dashboard</code></td><td><code>tests/dashboard/**</code></td></tr>
+                <tr><td><code>npm run test:team</code></td><td><code>tests/team/**</code></td></tr>
+                <tr><td><code>npm run test:wizard</code></td><td><code>tests/wizard/**</code></td></tr>
+                <tr class="group-row"><td colspan="2">Relatório</td></tr>
+                <tr><td><code>npm run report:open</code></td><td>Abre mochawesome HTML local</td></tr>
+                <tr><td><code>npm run report:allure</code></td><td>Gera Allure report</td></tr>
+                <tr><td><code>npm run test:smoke:report</code></td><td>Smoke + abre relatório</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </section>
+
+        <section>
+          <h2>Allure Report</h2>
+          <div class="two-col">
+            <pre class="fragment fade-up"><code class="language-bash">npm run test:smoke
+npm run report:allure
+npm run report:allure:open
+
+# CI publica em GitHub Pages
+npm run pages:prepare-allure</code></pre>
+            <ul class="fragment fade-up" style="font-size: 0.72em;">
+              <li>Screenshots anexados em falha (<code>afterEach</code> hook)</li>
+              <li><code>allure-mocha</code> no CI · <code>mochawesome</code> local</li>
+              <li>Resultados mergeados: smoke + regression + full suite</li>
+              <li>GitHub Pages: job <code>publish-allure</code> em push na <code>main</code></li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <h2>CI — selenium.yml</h2>
+          <div class="feature-grid fragment fade-up" style="font-size: 0.62em;">
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="assets/logos/githubactions.svg" alt="" class="tool-icon" aria-hidden="true" /> smoke</h4>
+              <p><code>@smoke</code> contra TestFlow Docker — gate rápido no PR</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="assets/logos/githubactions.svg" alt="" class="tool-icon" aria-hidden="true" /> regression</h4>
+              <p><code>@regression</code> — cobertura ampla E2E</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="assets/logos/docker.svg" alt="" class="tool-icon" aria-hidden="true" /> selenium-run</h4>
+              <p>Suite completa <code>npm test</code> — Chrome headless Ubuntu</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="assets/logos/allure.svg" alt="" class="tool-icon" aria-hidden="true" /> publish-allure</h4>
+              <p>Merge Allure + deploy GitHub Pages com relatório HTML</p>
+            </div>
+          </div>
+          <p class="fragment fade-up" style="font-size: 0.58em; color: var(--wd-muted); margin-top: 1em;">
+            Service container <code>qaschool/testflow:latest</code> · health check <code>/health</code> · artefatos de screenshot e allure-results em falha.
+          </p>
+        </section>
+
+        <section>
+          <h2>Boas práticas</h2>
+          <ul style="font-size: 0.62em;">
+            <li class="fragment fade-up"><strong>Page Objects</strong> — locators <code>data-testid</code> centralizados em <code>helpers.js</code></li>
+            <li class="fragment fade-up"><code>visitWithSession</code> no <code>beforeEach</code> — specs focam na feature</li>
+            <li class="fragment fade-up"><code>getByTestId</code> — explicit wait antes de interagir</li>
+            <li class="fragment fade-up"><code>BASE_URL</code> via <code>config/env.js</code> — não hardcode localhost</li>
+            <li class="fragment fade-up">API tests com <code>fetch</code> nativo + validação JSON Schema (Ajv)</li>
+            <li class="fragment fade-up">Smoke, regression e full suite em paralelo no CI</li>
+            <li class="fragment fade-up">Tags Mocha — filtrar <code>@smoke</code>, <code>@api</code> nos scripts npm</li>
+            <li class="fragment fade-up">IDs rastreáveis <code>[TC-xxxx]</code> em <code>support/enums/testCases.js</code></li>
+            <li class="fragment fade-up">Um cenário por <code>it()</code> — falhas legíveis no Allure</li>
+          </ul>
+        </section>
+
+        <section class="slide-cta">
+          <h2>Próximos passos</h2>
+          <p>Você já sabe instalar Selenium WebDriver 4, configurar Mocha + Chai e rodar E2E no TestFlow.</p>
+          <div class="links">
+            <a class="link-card fragment fade-up" href="../guia-completo.html">
+              <img src="assets/selenium-logo.svg" alt="" width="24" height="24" aria-hidden="true" />
+              <strong>Guia completo (PT)</strong>
+              Instalação e referência
+            </a>
+            <a class="link-card fragment fade-up" href="https://github.com/lflucasferreira/testflow-selenium" target="_blank" rel="noopener">
+              <img src="assets/logos/github.svg" alt="" width="24" height="24" aria-hidden="true" />
+              <strong>testflow-selenium</strong>
+              Repositório da suíte
+            </a>
+            <a class="link-card fragment fade-up" href="https://github.com/qaschoolbr/testflow" target="_blank" rel="noopener">
+              <img src="assets/icons/testflow.svg" alt="" width="24" height="24" aria-hidden="true" />
+              <strong>TestFlow</strong>
+              App sob teste (qaschool/testflow)
+            </a>
+            <a class="link-card fragment fade-up" href="https://www.selenium.dev/documentation/webdriver/" target="_blank" rel="noopener">
+              <img src="assets/logos/selenium.svg" alt="" width="24" height="24" aria-hidden="true" />
+              <strong>Documentação</strong>
+              selenium.dev WebDriver
+            </a>
+            <a class="link-card fragment fade-up" href="https://mochajs.org/" target="_blank" rel="noopener">
+              <img src="assets/logos/mocha.svg" alt="" width="24" height="24" aria-hidden="true" />
+              <strong>Mocha</strong>
+              mochajs.org
+            </a>
+          </div>
+          <p class="fragment fade-up badge" style="margin-top: 2em;">
+            ← → slides &nbsp;|&nbsp; ↓ ↑ sub-slides &nbsp;|&nbsp; F tela cheia &nbsp;|&nbsp; ESC overview
+          </p>
+        </section>
+
+      </div>
+    </div>
+
+    <script src="../../node_modules/reveal.js/dist/reveal.js"></script>
+    <script src="../../node_modules/reveal.js/plugin/highlight/highlight.js"></script>
+    <script>
+      const isPrintPdf = window.location.search.match(/print-pdf/gi)
+
+      Reveal.initialize({
+        hash: true,
+        slideNumber: 'c/t',
+        progress: true,
+        controls: true,
+        center: true,
+        transition: 'slide',
+        transitionSpeed: 'default',
+        backgroundTransition: 'fade',
+        width: 1280,
+        height: 720,
+        margin: 0.08,
+        pdfMaxPagesPerSlide: 1,
+        pdfSeparateFragments: false,
+        plugins: [RevealHighlight],
+      }).then(() => {
+        if (isPrintPdf) {
+          document.querySelectorAll('.fragment').forEach((el) => {
+            el.classList.add('visible', 'current-fragment')
+          })
+        }
+      })
+    </script>
+    <script src="js/theme.js" data-base="../../"></script>
+  </body>
+</html>

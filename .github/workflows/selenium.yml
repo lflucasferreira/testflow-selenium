@@ -1,0 +1,354 @@
+name: Selenium E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  HEADLESS: true
+  SELENIUM_DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+
+jobs:
+  setup:
+    name: Install dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout test suite
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+  smoke:
+    name: Selenium — smoke (@smoke)
+    runs-on: ubuntu-latest
+    needs: setup
+    timeout-minutes: 25
+    services:
+      testflow:
+        image: qaschool/testflow:latest
+        ports:
+          - 5050:5050
+        options: >-
+          --health-interval 15s
+          --health-timeout 10s
+          --health-retries 6
+          --health-start-period 90s
+    steps:
+      - name: Checkout test suite
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Wait for TestFlow
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5050/health > /dev/null; then
+              echo "TestFlow is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "TestFlow did not become healthy in time"
+          exit 1
+
+      - name: Run smoke tests
+        run: npm run test:smoke
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-smoke
+          path: screenshots
+          if-no-files-found: ignore
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-smoke
+          path: allure-results/
+          if-no-files-found: ignore
+
+  regression:
+    name: Selenium — regression (@regression)
+    runs-on: ubuntu-latest
+    needs: setup
+    timeout-minutes: 45
+    services:
+      testflow:
+        image: qaschool/testflow:latest
+        ports:
+          - 5050:5050
+        options: >-
+          --health-interval 15s
+          --health-timeout 10s
+          --health-retries 6
+          --health-start-period 90s
+    steps:
+      - name: Checkout test suite
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Wait for TestFlow
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5050/health > /dev/null; then
+              echo "TestFlow is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "TestFlow did not become healthy in time"
+          exit 1
+
+      - name: Run regression tests
+        run: npm run test:regression
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-regression
+          path: screenshots
+          if-no-files-found: ignore
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-regression
+          path: allure-results/
+          if-no-files-found: ignore
+
+  selenium-run:
+    name: Selenium — full E2E suite
+    runs-on: ubuntu-latest
+    needs: setup
+    timeout-minutes: 45
+    services:
+      testflow:
+        image: qaschool/testflow:latest
+        ports:
+          - 5050:5050
+        options: >-
+          --health-interval 15s
+          --health-timeout 10s
+          --health-retries 6
+          --health-start-period 90s
+    steps:
+      - name: Checkout test suite
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Wait for TestFlow
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5050/health > /dev/null; then
+              echo "TestFlow is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "TestFlow did not become healthy in time"
+          exit 1
+
+      - name: Run full suite
+        run: npm test
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-e2e
+          path: screenshots
+          if-no-files-found: ignore
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-e2e
+          path: allure-results/
+          if-no-files-found: ignore
+
+  publish-pages:
+    name: Build site & publish GitHub Pages
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout test suite
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build GitHub Pages site
+        run: npm run pages:build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          include-hidden-files: true
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  publish-allure:
+    name: Publish Allure report to GitHub Pages
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+    needs:
+      - smoke
+      - regression
+      - selenium-run
+      - publish-pages
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout test suite
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download Allure results (smoke)
+        if: always()
+        uses: actions/download-artifact@v7
+        with:
+          name: allure-results-smoke
+          path: allure-results-staging/allure-results-smoke
+        continue-on-error: true
+
+      - name: Download Allure results (regression)
+        if: always()
+        uses: actions/download-artifact@v7
+        with:
+          name: allure-results-regression
+          path: allure-results-staging/allure-results-regression
+        continue-on-error: true
+
+      - name: Download Allure results (e2e)
+        if: always()
+        uses: actions/download-artifact@v7
+        with:
+          name: allure-results-e2e
+          path: allure-results-staging/allure-results-e2e
+        continue-on-error: true
+
+      - name: Merge Allure results by suite
+        if: always()
+        run: npm run allure:merge-results
+
+      - name: Prepare Allure report for Pages
+        if: always()
+        run: npm run pages:prepare-allure
+        continue-on-error: true
+
+      - name: Build GitHub Pages site
+        run: npm run pages:build
+
+      - name: Delete previous Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ids="$(gh api "/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+            --jq '.artifacts[] | select(.name == "github-pages") | .id')"
+          if [ -z "$ids" ]; then
+            echo "No github-pages artifact to delete"
+            exit 0
+          fi
+          for id in $ids; do
+            echo "Deleting artifact ${id}"
+            gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}"
+          done
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          include-hidden-files: true
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report-pages
+          path: |
+            allure-report/
+            allure-results/
+            pages-allure-staging/
+            site/report/
+          if-no-files-found: ignore

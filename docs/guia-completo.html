@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Selenium — Guia Completo (Instalação &amp; Comandos)</title>
+    <meta name="description" content="Passo a passo: o que é Selenium, instalação, estrutura de projeto e referência de todos os comandos dos slides." />
+    <link rel="icon" href="slides/assets/selenium-logo.svg" type="image/svg+xml" />
+    <script>
+      (function () {
+        var path = location.pathname
+        var last = path.split('/').filter(Boolean).pop() || ''
+        if (/\.html?$/i.test(last)) return
+
+        var docsIdx = path.indexOf('/docs/')
+        if (docsIdx !== -1) {
+          var b = document.createElement('base')
+          b.href = path.substring(0, docsIdx + '/docs/'.length)
+          document.head.appendChild(b)
+          return
+        }
+
+        var base = path.replace(/\/[^/]+$/, '/')
+        if (!base.endsWith('/')) base += '/'
+        var b = document.createElement('base')
+        b.href = base
+        document.head.appendChild(b)
+      })()
+    </script>
+    <script>
+      (function () {
+        var k = 'wd-docs-theme'
+        var t = localStorage.getItem(k)
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.setAttribute('data-theme', t)
+      })()
+    </script>
+    <link id="hljs-theme" rel="stylesheet" href="../node_modules/highlight.js/styles/github-dark.css" />
+    <link rel="stylesheet" href="slides/css/themes.css" />
+    <link rel="stylesheet" href="slides/css/theme-toggle.css" />
+    <link rel="stylesheet" href="slides/css/guide.css" />
+    <link rel="stylesheet" href="slides/css/theme-light.css" />
+    <link rel="stylesheet" href="slides/css/icons.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html">
+        <img src="slides/assets/selenium-logo.svg" alt="Selenium" width="28" height="28" />
+        Selenium — Guia Completo
+      </a>
+      <nav class="header-links">
+        <a href="index.html">Home</a>
+        <a href="slides/index.html">Slides</a>
+        <a href="complete-guide.html">English</a>
+        <a href="https://www.selenium.dev/documentation/" target="_blank" rel="noopener">Docs oficiais</a>
+        <a class="nav-github" href="https://github.com/lflucasferreira/testflow-selenium" target="_blank" rel="noopener">
+          <img src="slides/assets/icons/github.svg" alt="" width="18" height="18" aria-hidden="true" />
+          GitHub
+        </a>
+        <button type="button" class="theme-toggle" aria-label="Toggle theme">
+          <span class="theme-toggle-icon theme-toggle-icon--dark" aria-hidden="true">☀</span>
+          <span class="theme-toggle-icon theme-toggle-icon--light" aria-hidden="true">☾</span>
+        </button>
+      </nav>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="Índice">
+        <h2>Introdução</h2>
+        <ul>
+          <li><a href="#o-que-e">O que é Selenium</a></li>
+          <li><a href="#por-que">Por que usar</a></li>
+          <li><a href="#pre-requisitos">Pré-requisitos</a></li>
+          <li><a href="#ambiente-so">Ambiente por SO</a></li>
+          <li><a href="#instalacao">Instalação</a></li>
+          <li><a href="#estrutura">Estrutura do projeto</a></li>
+          <li><a href="#config">Configuração</a></li>
+          <li><a href="#primeiro-teste">Primeiro teste</a></li>
+        </ul>
+        <h2>Comandos E2E</h2>
+        <ul>
+          <li><a href="#locators">Locators &amp; navegação</a></li>
+          <li><a href="#interacoes">Interações</a></li>
+          <li><a href="#assertions">Assertions</a></li>
+          <li><a href="#helpers">Helpers compartilhados</a></li>
+          <li><a href="#seletores">Estratégia de seletores</a></li>
+        </ul>
+        <h2>Suites especializadas</h2>
+        <ul>
+          <li><a href="#webdriver-waits">Waits do WebDriver</a></li>
+          <li><a href="#mocha-hooks">Hooks Mocha &amp; reporters</a></li>
+          <li><a href="#allure-ci">Allure no CI</a></li>
+          <li><a href="#api-page-objects">API + Page Objects</a></li>
+          <li><a href="#factories-fixtures">Fixtures &amp; factories</a></li>
+        </ul>
+        <h2>Estrutura de testes</h2>
+        <ul>
+          <li><a href="#estrutura-specs">Estrutura de specs</a></li>
+          <li><a href="#hooks">beforeEach vs before</a></li>
+          <li><a href="#data-driven">Data-driven tests</a></li>
+          <li><a href="#explicit-waits">Waits explícitos</a></li>
+        </ul>
+        <h2>API &amp; rede</h2>
+        <ul>
+          <li><a href="#api-request">request fixture</a></li>
+          <li><a href="#validate-schema">validateSchema</a></li>
+          <li><a href="#page-route">page.route — spy &amp; mock</a></li>
+          <li><a href="#intercept-ui">Intercept na UI</a></li>
+          <li><a href="#auth-helpers">Auth helpers</a></li>
+        </ul>
+        <h2>Padrões avançados</h2>
+        <ul>
+          <li><a href="#fixtures-custom">Fixtures customizadas</a></li>
+          <li><a href="#expect-constants">EXPECT constants</a></li>
+          <li><a href="#route-modules">Route modules</a></li>
+          <li><a href="#attach-exchange">attachHttpExchangeReport</a></li>
+          <li><a href="#tags-grep">Tags &amp; grep</a></li>
+          <li><a href="#global-setup">globalSetup</a></li>
+        </ul>
+        <h2>API enterprise</h2>
+        <ul>
+          <li><a href="#api-enterprise">Visão geral</a></li>
+          <li><a href="#service-objects">Service Objects</a></li>
+          <li><a href="#auth-cache">Auth cache</a></li>
+          <li><a href="#test-use">test.use override</a></li>
+          <li><a href="#api-headers">buildApiHeaders</a></li>
+          <li><a href="#golden-fixtures">Golden fixtures</a></li>
+          <li><a href="#run-patch">runPatchTests()</a></li>
+          <li><a href="#poll-get">Poll GET pós-PATCH</a></li>
+          <li><a href="#dual-write">Dual write + read</a></li>
+          <li><a href="#diff-curl">Diff + curl no report</a></li>
+          <li><a href="#postman">Postman → Selenium</a></li>
+          <li><a href="#ci-diagnostics">CI diagnostics</a></li>
+        </ul>
+        <h2>Page Objects</h2>
+        <ul>
+          <li><a href="#pom">Page Object Model</a></li>
+          <li><a href="#login-page">LoginPage</a></li>
+          <li><a href="#team-page">TeamPage</a></li>
+          <li><a href="#page-map">Page Objects TestFlow</a></li>
+        </ul>
+        <h2>Encerramento</h2>
+        <ul>
+          <li><a href="#docs-treinamento">Docs de treinamento</a></li>
+          <li><a href="#cobertura">Cobertura da suíte</a></li>
+          <li><a href="#executar">Como executar</a></li>
+          <li><a href="#ci">CI GitHub Actions</a></li>
+          <li><a href="#boas-praticas">Boas práticas</a></li>
+          <li><a href="#proximos-passos">Próximos passos</a></li>
+        </ul>
+      </aside>
+
+      <main>
+        <header class="hero">
+          <div class="hero-logo">
+            <img src="slides/assets/selenium-logo.svg" alt="Selenium" width="64" height="64" />
+            <span class="wordmark">Selenium</span>
+          </div>
+          <h1>Selenium — Guia passo a passo</h1>
+          <p class="subtitle">
+            Do zero à referência completa: Selenium WebDriver 4, Mocha 11, Chai, Page Objects,
+            testes API, waits explícitos e todos os scripts npm do testflow-selenium.
+          </p>
+          <span class="badge">E2E · API · POM · Mocha · Chai · testflow-selenium</span>
+        </header>
+
+        <section id="o-que-e">
+          <h2>O que é o Selenium?</h2>
+          <p>
+            O <span class="tool-inline"><img src="slides/assets/icons/selenium.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" /><strong>Selenium WebDriver 4</strong></span>
+            controla um browser real para testes end-to-end. Este projeto combina com
+            <span class="tool-inline"><img src="slides/assets/icons/mocha.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" /><strong>Mocha 11</strong></span>,
+            <span class="tool-inline"><img src="slides/assets/icons/chai.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" /><strong>Chai</strong></span> e
+            <span class="tool-inline"><img src="slides/assets/icons/googlechrome.svg" alt="Chrome" class="tool-icon" width="18" height="18" /><strong>Chrome</strong></span>
+            (headless no CI, headed localmente).
+          </p>
+          <ul>
+            <li>Escrito em <span class="tool-inline"><img src="slides/assets/icons/nodedotjs.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" /><strong>JavaScript</strong></span> (Node.js 20+)</li>
+            <li><strong>Waits explícitos</strong> via <code>until.elementLocated</code> / <code>elementIsVisible</code></li>
+            <li><code>getHelpers()</code> global de <code>tests/hooks.js</code> — WebDriver compartilhado por run</li>
+            <li><span class="tool-inline"><img src="slides/assets/icons/mocha.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" />mochawesome</span> localmente;
+              <span class="tool-inline"><img src="slides/assets/icons/allure.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" />allure-mocha</span> no CI</li>
+            <li>Page Objects em <code>pages/</code> + <code>publicRequest</code> para specs só de API</li>
+          </ul>
+          <div class="callout">
+            Diferente de runners in-browser como <span class="tool-inline"><img src="slides/assets/icons/cypress.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" />Cypress</span>,
+            o Selenium WebDriver controla o browser de fora da aplicação — o padrão usado na maioria
+            dos times de QA enterprise. Veja a <a href="https://www.selenium.dev/documentation/" target="_blank" rel="noopener">documentação oficial</a>.
+          </div>
+        </section>
+
+        <section id="por-que">
+          <h2>Por que usar Selenium?</h2>
+          <div class="feature-grid">
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/selenium.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> E2E com browser real</h4>
+              <p>Chrome WebDriver em modo headed (<code>test:headed</code>) ou headless no CI.</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/selenium.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> Locators estáveis</h4>
+              <p><code>helpers.getByTestId</code> em <code>data-testid</code> — centralizados nos Page Objects.</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/mocha.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> Mocha + Chai</h4>
+              <p>Estrutura <code>describe</code> / <code>it</code> com assertions <code>expect</code> do Chai.</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/allure.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> UI + API no mesmo repo</h4>
+              <p>Page Objects para UI; <code>publicRequest</code> para contratos REST sem browser.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="pre-requisitos">
+          <h2>Pré-requisitos</h2>
+          <div class="two-col">
+            <div>
+              <h3>Ambiente</h3>
+              <ul class="tool-list">
+                <li>
+                  <img src="slides/assets/icons/nodedotjs.svg" alt="" class="tool-icon" width="20" height="20" aria-hidden="true" />
+                  <span><strong>Node.js</strong> 20+</span>
+                </li>
+                <li>
+                  <img src="slides/assets/icons/npm.svg" alt="" class="tool-icon" width="20" height="20" aria-hidden="true" />
+                  <span><strong>npm</strong> (ou pnpm / yarn)</span>
+                </li>
+                <li>
+                  <img src="slides/assets/icons/testflow.svg" alt="" class="tool-icon" width="20" height="20" aria-hidden="true" />
+                  <span>App <strong>TestFlow</strong> na porta <code>5050</code></span>
+                </li>
+                <li>
+                  <img src="slides/assets/icons/visualstudiocode.svg" alt="" class="tool-icon" width="20" height="20" aria-hidden="true" />
+                  <span>Editor: <strong>VS Code</strong> / <img src="slides/assets/icons/cursor.svg" alt="" class="tool-icon tool-icon--sm" width="16" height="16" aria-hidden="true" style="vertical-align:-0.15em" /> <strong>Cursor</strong> (extensão Selenium opcional)</span>
+                </li>
+              </ul>
+            </div>
+            <div class="terminal">
+              <div class="terminal-header">
+                <span class="terminal-dot red"></span>
+                <span class="terminal-dot yellow"></span>
+                <span class="terminal-dot green"></span>
+              </div>
+              <div class="terminal-body">
+                <div><span class="prompt">$</span> node --version</div>
+                <div>v20.x.x</div>
+                <br />
+                <div><span class="prompt">$</span> docker run -p 5050:5050 qaschool/testflow:latest</div>
+                <div class="comment"># app disponível em localhost:5050</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="ambiente-so">
+          <h2>Instalação do ambiente por SO</h2>
+          <p>
+            Antes de clonar o repositório, instale
+            <span class="tool-inline"><img src="slides/assets/icons/nodedotjs.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" /><strong>Node.js 20+</strong></span>,
+            <span class="tool-inline"><img src="slides/assets/icons/git.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" /><strong>Git</strong></span> e
+            <span class="tool-inline"><img src="slides/assets/icons/docker.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" /><strong>Docker</strong></span>
+            (para subir o <span class="tool-inline"><img src="slides/assets/icons/testflow.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" />TestFlow</span> na porta <code>5050</code>).
+            Os passos do projeto (<code>npm install</code>, browsers) são iguais em todos os sistemas.
+          </p>
+
+          <div class="feature-grid platform-grid">
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/apple.svg" alt="" class="tool-icon" aria-hidden="true" /> macOS</h4>
+              <pre><code class="language-bash"># Homebrew — https://brew.sh
+brew install node@20 git
+brew link --overwrite node@20
+brew install --cask docker
+
+node --version   # v20+
+git --version</code></pre>
+              <div class="platform-tools">
+                <span class="tool-chip"><img src="slides/assets/icons/homebrew.svg" alt="" class="tool-icon" aria-hidden="true" /> Homebrew</span>
+                <span class="tool-chip"><img src="slides/assets/icons/nodedotjs.svg" alt="" class="tool-icon" aria-hidden="true" /> nvm</span>
+                <span class="tool-chip"><img src="slides/assets/icons/docker.svg" alt="" class="tool-icon" aria-hidden="true" /> Docker Desktop</span>
+              </div>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/windows.svg" alt="" class="tool-icon" aria-hidden="true" /> Windows</h4>
+              <pre><code class="language-powershell">winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+winget install Docker.DockerDesktop
+
+node --version</code></pre>
+              <div class="platform-tools">
+                <span class="tool-chip"><img src="slides/assets/icons/winget.svg" alt="" class="tool-icon" aria-hidden="true" /> winget</span>
+                <span class="tool-chip"><img src="slides/assets/icons/powershell.svg" alt="" class="tool-icon" aria-hidden="true" /> PowerShell</span>
+                <span class="tool-chip"><img src="slides/assets/icons/git.svg" alt="" class="tool-icon" aria-hidden="true" /> Git Bash</span>
+              </div>
+              <p>Instaladores: <span class="tool-inline"><img src="slides/assets/icons/nodedotjs.svg" alt="" class="tool-icon tool-icon--sm" aria-hidden="true" /><a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org</a></span>, <span class="tool-inline"><img src="slides/assets/icons/git.svg" alt="" class="tool-icon tool-icon--sm" aria-hidden="true" /><a href="https://git-scm.com/download/win" target="_blank" rel="noopener">Git for Windows</a></span>, <span class="tool-inline"><img src="slides/assets/icons/docker.svg" alt="" class="tool-icon tool-icon--sm" aria-hidden="true" /><a href="https://docker.com/products/docker-desktop" target="_blank" rel="noopener">Docker Desktop</a></span>.</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/linux.svg" alt="" class="tool-icon" aria-hidden="true" /> Linux</h4>
+              <pre><code class="language-bash"># Debian / Ubuntu
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs git docker.io
+sudo usermod -aG docker $USER
+
+node --version</code></pre>
+              <div class="platform-tools">
+                <span class="tool-chip"><img src="slides/assets/icons/nodedotjs.svg" alt="" class="tool-icon" aria-hidden="true" /> NodeSource</span>
+                <span class="tool-chip"><img src="slides/assets/selenium-logo.svg" alt="" class="tool-icon" aria-hidden="true" /> install-deps</span>
+                <span class="tool-chip"><img src="slides/assets/icons/docker.svg" alt="" class="tool-icon" aria-hidden="true" /> Docker</span>
+              </div>
+              <p>Após <code>npm install</code>: <code>npx selenium install-deps</code> (libs dos browsers). Fedora: <code>dnf install nodejs git docker</code>.</p>
+            </div>
+          </div>
+
+          <pre><code class="language-bash"># TestFlow — igual em macOS, Windows e Linux
+docker run --rm -p 5050:5050 qaschool/testflow:latest</code></pre>
+        </section>
+
+        <section id="instalacao">
+          <h2>Instalação — testflow-selenium</h2>
+          <ol class="steps">
+            <li>
+              <div>
+                <strong>Clone o repositório</strong><br />
+                <code>git clone https://github.com/lflucasferreira/testflow-selenium.git</code><br />
+                <code>cd testflow-selenium</code>
+                <div class="install-step-tools">
+                  <span class="tool-chip"><img src="slides/assets/icons/git.svg" alt="" class="tool-icon" aria-hidden="true" /> Git</span>
+                  <span class="tool-chip"><img src="slides/assets/icons/github.svg" alt="" class="tool-icon" aria-hidden="true" /> GitHub</span>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Instale dependências</strong><br />
+                <code>npm install</code>
+                <div class="install-step-tools">
+                  <span class="tool-chip"><img src="slides/assets/icons/npm.svg" alt="" class="tool-icon" aria-hidden="true" /> npm</span>
+                  <span class="tool-chip"><img src="slides/assets/icons/nodedotjs.svg" alt="" class="tool-icon" aria-hidden="true" /> Node.js</span>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Chrome browser</strong><br />
+                Instale Google Chrome (ou Chromium). O WebDriver 4 gerencia o driver via Selenium Manager.
+                <div class="install-step-tools">
+                  <span class="tool-chip"><img src="slides/assets/icons/googlechrome.svg" alt="" class="tool-icon" aria-hidden="true" /> Chrome</span>
+                  <span class="tool-chip"><img src="slides/assets/icons/selenium.svg" alt="" class="tool-icon" aria-hidden="true" /> Selenium 4</span>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <strong>Execute os testes</strong><br />
+                <code>npm test</code> ou <code>npm run test:headed</code>
+                <div class="install-step-tools">
+                  <span class="tool-chip"><img src="slides/assets/icons/mocha.svg" alt="" class="tool-icon" aria-hidden="true" /> Mocha</span>
+                  <span class="tool-chip"><img src="slides/assets/icons/npm.svg" alt="" class="tool-icon" aria-hidden="true" /> npm scripts</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+          <div class="callout">
+            Configure <code>BASE_URL</code>, <code>SELENIUM_DEMO_EMAIL</code> e <code>SELENIUM_DEMO_PASSWORD</code> via
+            <code>config/env.js</code> ou variáveis de ambiente. Veja o README do projeto para secrets de CI.
+          </div>
+        </section>
+
+        <section id="estrutura">
+          <h2>Estrutura do projeto</h2>
+          <div class="two-col">
+            <pre><code class="language-plaintext">testflow-selenium/
+├── config/env.js       # BASE_URL, credenciais, headless, window size
+├── docs/
+│   ├── en/tests/       # walkthroughs EN (bloco a bloco)
+│   └── pt/tests/       # walkthroughs PT
+├── fixtures/           # credentials.json, team-member.json, schemas/
+├── pages/              # Page Object Model (LoginPage, TeamPage, …)
+├── support/
+│   ├── driver.js       # builder Chrome WebDriver
+│   ├── helpers.js      # getByTestId, waits, screenshots
+│   ├── auth.js         # createAuthSession, visitWithSession
+│   ├── api.js          # helper publicRequest
+│   └── factories/      # builders de payload wizard
+├── tests/
+│   ├── api/            # auth.api.test.js
+│   ├── auth/ smoke/ dashboard/ team/ settings/
+│   ├── components/ wizard/ activity/ advanced/ states/
+├── tests/hooks.js      # hooks globais Mocha (lifecycle do driver)
+├── scripts/wd-run.sh   # wrapper npm test (--grep, --spec)
+├── .mocharc.cjs
+└── package.json</code></pre>
+            <ul>
+              <li><code>pages/</code> — seletores, ações e assertions por tela</li>
+              <li><code>support/auth.js</code> — sessão via API ou login UI</li>
+              <li><code>docs/en/tests/</code> — explicação bloco a bloco de cada spec</li>
+              <li><code>tests/*.test.js</code> — 11 specs · Mocha + Chai</li>
+              <li><code>data-testid</code> — convenção de seletores estáveis</li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="config">
+          <h2>Configuração — .mocharc.cjs</h2>
+          <pre><code class="language-javascript">module.exports = {
+  require: ['tests/hooks.js'],
+  timeout: 120000,
+  reporter: process.env.CI ? 'allure-mocha' : 'mochawesome',
+  spec: 'tests/**/*.test.js',
+}</code></pre>
+          <p>
+            <code>tests/hooks.js</code> cria um Chrome WebDriver por run e expõe
+            <code>getHelpers()</code> globalmente. Localmente, abra o relatório mochawesome em
+            <code>reports/</code>; no CI, resultados Allure vão para <code>allure-results/</code>.
+            Filtre por tag com <code>npm run test:smoke</code> ou <code>npm run test:regression</code>
+            (<code>--grep '@smoke'</code> / <code>'@regression'</code> via <code>scripts/wd-run.sh</code>).
+          </p>
+        </section>
+
+        <section id="primeiro-teste">
+          <h2>Seu primeiro teste</h2>
+          <pre><code class="language-javascript">// tests/auth/login.test.js
+const { expect } = require('chai')
+const LoginPage = require('../../pages/LoginPage')
+const { getConfig } = require('../../support/driver')
+
+describe('Authentication @regression', function () {
+  let loginPage
+
+  beforeEach(async function () {
+    const helpers = getHelpers()
+    loginPage = new LoginPage(helpers)
+    await loginPage.open()
+  })
+
+  it('logs in via UI and redirects to dashboard @smoke @critical', async function () {
+    const config = getConfig()
+    await loginPage.loginWith(config.demoEmail, config.demoPassword)
+    await loginPage.shouldRedirectToDashboard()
+  })
+})</code></pre>
+          <p>
+            Convenção: <code>data-testid="login-email"</code> →
+            <code>helpers.getByTestId('login-email')</code> dentro dos Page Objects.
+          </p>
+        </section>
+
+        <section id="locators">
+          <h2>Locators &amp; navegação</h2>
+          <p>API Selenium usada na suíte TestFlow — seletores via <code>data-testid</code>.</p>
+          <table class="compare-table compact">
+            <thead>
+              <tr><th>API</th><th>Uso no TestFlow</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>driver.get(url)</code></td><td>Abrir login, dashboard, team…</td></tr>
+              <tr><td><code>helpers.getByTestId(id)</code></td><td>Selector padrão — <code>login-email</code>, <code>page-team</code></td></tr>
+              <tr><td><code>helpers.clickByTestId(id)</code></td><td>Submit, links da sidebar, modais</td></tr>
+              <tr><td><code>helpers.typeByTestId(id, text)</code></td><td>Email, senha, campos de busca</td></tr>
+              <tr><td><code>helpers.getTextByTestId(id)</code></td><td>Labels visíveis, mensagens de erro</td></tr>
+              <tr><td><code>driver.findElements(By.css(...))</code></td><td><code>tbody tr</code>, linhas da tabela</td></tr>
+              <tr><td><code>helpers.executeScript(...)</code></td><td>sessionStorage pós-login</td></tr>
+              <tr><td><code>helpers.readSessionStorage(key)</code></td><td>Assert token de auth persistido</td></tr>
+              <tr><td><code>driver.navigate().refresh()</code></td><td>Recarregar após mudança de estado</td></tr>
+              <tr><td><code>helpers.takeScreenshot(name)</code></td><td>Captura em falha (hooks anexam no CI)</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="interacoes">
+          <h2>Interações</h2>
+          <table class="compare-table compact">
+            <thead>
+              <tr><th>Ação</th><th>Exemplo TestFlow</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>helpers.typeByTestId(...)</code></td><td>Email, senha, busca na tabela</td></tr>
+              <tr><td><code>element.clear()</code></td><td>Limpar busca antes de novo filtro</td></tr>
+              <tr><td><code>helpers.clickByTestId(...)</code></td><td>Submit, sidebar, paginação, modais</td></tr>
+              <tr><td><code>helpers.selectByTestId(...)</code></td><td>Role filter, invite role, run suite</td></tr>
+              <tr><td><code>checkbox.click()</code></td><td>Remember me, API toggle</td></tr>
+              <tr><td><code>Key.ESCAPE</code></td><td>Fechar modal de invite / new run</td></tr>
+              <tr><td><code>element.getText()</code></td><td>Extrair valor numérico de KPI</td></tr>
+              <tr><td><code>element.isDisplayed()</code></td><td>Condicional — toast ou result msg</td></tr>
+              <tr><td><code>helpers.executeScript(...)</code></td><td>Checkbox coberto por label custom</td></tr>
+              <tr><td><code>driver.actions().sendKeys(...)</code></td><td>Atalhos de teclado na UI</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="assertions">
+          <h2>Assertions — Chai expect()</h2>
+          <table class="compare-table compact">
+            <thead>
+              <tr><th>Assertion</th><th>Exemplo</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>expect(x).to.be.true</code></td><td>Submit habilitado, estado de checkbox</td></tr>
+              <tr><td><code>expect(text).to.include(...)</code></td><td>Erros, greeting, row count label</td></tr>
+              <tr><td><code>expect(url).to.include(...)</code></td><td>Redirect pós-login</td></tr>
+              <tr><td><code>expect(value).to.equal(...)</code></td><td>Placeholder, tipo password</td></tr>
+              <tr><td><code>expect(arr).to.have.length(n)</code></td><td>Linhas visíveis, activity items</td></tr>
+              <tr><td><code>expect(text).to.match(/regex/)</code></td><td>Pass rate <code>^\d+%$</code></td></tr>
+              <tr><td><code>expect(res.status).to.equal(200)</code></td><td>Contratos API</td></tr>
+              <tr><td><code>expect(duration).to.be.below(ms)</code></td><td>SLA de resposta API</td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            Combine <strong>waits explícitos</strong> (<code>waitForVisible</code>, <code>getByTestId</code>) com assertions Chai —
+            o Selenium não faz auto-retry de assertions como o Playwright <code>expect(locator)</code>.
+          </div>
+        </section>
+
+        <section id="helpers">
+          <h2>Helpers compartilhados</h2>
+          <table class="compare-table compact">
+            <tbody>
+              <tr class="group-row"><td colspan="2">support/helpers.js</td></tr>
+              <tr><td><code>getByTestId(testId)</code></td><td>Wait + retorna elemento visível</td></tr>
+              <tr><td><code>clickByTestId</code> · <code>typeByTestId</code></td><td>Interações comuns</td></tr>
+              <tr><td><code>takeScreenshot(name)</code></td><td>Salva PNG em <code>screenshots/</code></td></tr>
+              <tr><td><code>readSessionStorage(key)</code></td><td>Estado de auth após login</td></tr>
+              <tr class="group-row"><td colspan="2">support/auth.js</td></tr>
+              <tr><td><code>createAuthSession(helpers)</code></td><td>Auth programática via API</td></tr>
+              <tr><td><code>visitWithSession(helpers, path)</code></td><td>Navegar já autenticado</td></tr>
+              <tr><td><code>clearSession(helpers)</code></td><td>Reset antes dos specs de login</td></tr>
+              <tr class="group-row"><td colspan="2">support/api.js</td></tr>
+              <tr><td><code>publicRequest(path, opts)</code></td><td>Helper HTTP para specs API (sem browser)</td></tr>
+              <tr><td><code>loadFixture(name)</code></td><td>Carrega JSON de <code>fixtures/</code></td></tr>
+              <tr class="group-row"><td colspan="2">fixtures/</td></tr>
+              <tr><td><code>credentials.json</code></td><td>valid / invalid email e password</td></tr>
+              <tr><td><code>team-member.json</code></td><td>Payload do modal invite</td></tr>
+              <tr><td><code>schemas/*.json</code></td><td>Schemas AJV para respostas API</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="seletores">
+          <h2>Estratégia de seletores</h2>
+          <p>
+            Este projeto usa exclusivamente <code>data-testid</code> no app TestFlow — sem component tests.
+            Veja também <a href="selector-strategy.md">docs/selector-strategy.md</a>.
+          </p>
+          <table class="compare-table compact">
+            <thead>
+              <tr><th>Contexto</th><th>Locator preferido</th><th>Notas</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Elementos TestFlow</td><td><code>helpers.getByTestId(...)</code></td><td>Estratégia principal — estável, definido pelo app</td></tr>
+              <tr><td>Modais, tabs (ARIA)</td><td><code>helpers.getByTestId(...)</code></td><td>Complementa test IDs onde há roles ARIA</td></tr>
+              <tr><td>Estado interno (CSS)</td><td><code>page.locator('.class')</code></td><td>Só quando não há test ID (<code>.active</code>, <code>.spinner</code>)</td></tr>
+              <tr><td>Shadow DOM / iframes</td><td><code>frameLocator()</code> + test ID</td><td>Ver <code>advanced.test.js</code></td></tr>
+              <tr><td>Select2, SweetAlert2</td><td>CSS vendor</td><td><code>.select2-container</code>, <code>.swal2-popup</code> — último recurso</td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            Page Objects em <code>pages/</code> são a fonte única de locators — nunca espalhe seletores nos specs.
+          </div>
+        </section>
+
+        <section id="estrutura-specs">
+          <h2>Estrutura de specs</h2>
+          <pre><code class="language-typescript">describe('Team', () => {
+  beforeEach(async ({ page, request }) => {
+    await visitAuthenticated(page, request, '/web/team.html')
+    await expect(new TeamPage(page).pageRoot()).toBeVisible()
+  })
+
+  describe('Search', () => {
+    it('filters rows by member name', async ({ page }) => {
+      const team = new TeamPage(page)
+      await team.search('Alice')
+      await team.shouldHaveRowCount(1)
+    })
+  })
+
+  describe('Invite modal', () => { /* … */ })
+})</code></pre>
+          <div class="command-tags">
+            <span class="cmd-tag">describe aninhado</span>
+            <span class="cmd-tag">beforeEach setup</span>
+            <span class="cmd-tag">1 cenário / it()</span>
+          </div>
+        </section>
+
+        <section id="hooks">
+          <h2>beforeEach vs before</h2>
+          <div class="two-col">
+            <pre><code class="language-javascript">// beforeEach — estado fresco por teste
+beforeEach(async function () {
+  const helpers = getHelpers()
+  await createAuthSession(helpers)
+  await helpers.driver.get(`${config.baseUrl}/web/dashboard.html`)
+})</code></pre>
+            <pre><code class="language-javascript">// before — resposta API compartilhada (auth.api.test.js)
+let res
+
+before(async function () {
+  res = await publicRequest('/api/auth/login', {
+    method: 'POST',
+    body: { email: config.demoEmail, password: config.demoPassword },
+  })
+})
+
+it('returns status 200', function () {
+  expect(res.status).to.equal(200)
+})</code></pre>
+          </div>
+          <p>
+            <code>before</code> evita N chamadas API idênticas;
+            <code>beforeEach</code> isola estado de UI entre cenários.
+          </p>
+        </section>
+
+        <section id="data-driven">
+          <h2>Data-driven tests</h2>
+          <pre><code class="language-javascript">// tests/smoke/navigation.test.js
+const PAGES = [
+  { path: '/web/dashboard.html', testId: 'page-dashboard', title: 'Dashboard' },
+  { path: '/web/team.html', testId: 'page-team', title: 'Team' },
+  // settings, components, activity, wizard, states…
+]
+
+PAGES.forEach(({ path, testId, title }) => {
+  it(`${title} page loads without error @smoke`, async function () {
+    const helpers = getHelpers()
+    await helpers.driver.get(`${config.baseUrl}${path}`)
+    await helpers.getByTestId(testId)
+    expect(await helpers.getTitle()).to.include(title)
+  })
+})</code></pre>
+          <p>Um loop gera N testes nomeados — smoke cobre todas as rotas com um único padrão.</p>
+        </section>
+
+        <section id="explicit-waits">
+          <h2>Waits explícitos — checks estáveis na UI</h2>
+          <pre><code class="language-javascript">const { until, By } = require('selenium-webdriver')
+
+// helpers.getByTestId encapsula waitForVisible:
+async waitForVisible(locator, timeout = TIMEOUTS.DEFAULT) {
+  const element = await this.driver.wait(until.elementLocated(locator), timeout)
+  await this.driver.wait(until.elementIsVisible(element), timeout)
+  return element
+}
+
+// Assertion no Page Object — wait primeiro, depois lê estado
+async shouldRedirectToDashboard() {
+  await this.helpers.getByTestId('page-dashboard')
+  const url = await this.helpers.getCurrentUrl()
+  if (!url.includes('/web/dashboard.html')) {
+    throw new Error(`Expected dashboard, got ${url}`)
+  }
+}</code></pre>
+          <p>
+            Sempre aguarde elementos antes de interagir. Implicit wait está em <code>0</code> em
+            <code>support/driver.js</code> — waits explícitos nos helpers mantêm falhas diagnosticáveis.
+          </p>
+        </section>
+
+        <section id="api-request">
+          <h2>API testing — request fixture</h2>
+          <pre><code class="language-typescript">// tests/api/auth.api.test.js
+const ENDPOINT = '/api/auth/login'
+const VALID = { email: DEMO_EMAIL, password: DEMO_PASSWORD }
+
+describe('Valid credentials', () => {
+  beforeAll(async ({ request }) => {
+    res = await request.post(ENDPOINT, { data: VALID })
+    body = await res.json()
+  })
+
+  it('returns status 200', () => expect(res.status()).toBe(200))
+  it('body has token as non-empty string', () => {
+    expect(typeof body.token).toBe('string')
+  })
+  it('responds within 2000ms', () => expect(duration).toBeLessThan(2000))
+})</code></pre>
+        </section>
+
+        <section id="validate-schema">
+          <h2>validateSchema — contrato REST</h2>
+          <pre><code class="language-typescript">export function validateSchema(obj, schema: Schema) {
+  for (const [key, type] of Object.entries(schema)) {
+    expect(obj).toHaveProperty(key)
+    expect(typeof obj[key]).toBe(type)
+  }
+}
+
+for (const user of body.users) {
+  validateSchema(user, { name: 'string', email: 'string', role: 'string' })
+}</code></pre>
+          <div class="command-tags">
+            <span class="cmd-tag">GET /api/users</span>
+            <span class="cmd-tag">GET /health</span>
+            <span class="cmd-tag">GET /api/errors/404</span>
+            <span class="cmd-tag">GET /api/errors/422</span>
+          </div>
+        </section>
+
+        <section id="page-route">
+          <h2>page.route — spy &amp; mock</h2>
+          <pre><code class="language-typescript">// Spy — payload e status do login API
+const loginCall = page.waitForRequest(
+  (req) =&gt; req.url().includes('/api/auth/login') &amp;&amp; req.method() === 'POST',
+)
+await login.toggleUseApi()
+await login.loginWith(DEMO_EMAIL, DEMO_PASSWORD)
+const req = await loginCall
+expect(req.postDataJSON().email).toBe(DEMO_EMAIL)
+expect((await req.response())?.status()).toBe(200)
+
+// Mock — lista vazia de users
+await page.route(/\/api\/users/, (route) =&gt;
+  route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ users: [] }),
+  }),
+)
+await page.reload()</code></pre>
+          <p>Equivalente ao <code>cy.intercept</code> do Cypress.</p>
+        </section>
+
+        <section id="intercept-ui">
+          <h2>Intercept na UI — Team &amp; Invite</h2>
+          <pre><code class="language-typescript">// Spy POST invite
+const inviteRequest = page.waitForRequest(
+  (req) =&gt; req.method() === 'POST' &amp;&amp; req.url().includes('/api/'),
+).catch(() =&gt; null)
+
+await team.openInviteModal()
+await team.fillInviteForm(teamMember.new)
+await team.submitInvite()
+
+const req = await inviteRequest
+if (req) {
+  expect(req.postDataJSON().email).toBe(teamMember.new.email)
+}
+
+// Spy PUT ou PATCH inline edit
+const writeReq = Promise.race([
+  page.waitForRequest((r) =&gt; r.method() === 'PUT' &amp;&amp; r.url().includes('/api/')),
+  page.waitForRequest((r) =&gt; r.method() === 'PATCH' &amp;&amp; r.url().includes('/api/')),
+])</code></pre>
+        </section>
+
+        <section id="auth-helpers">
+          <h2>Auth helpers — setup rápido</h2>
+          <pre><code class="language-typescript">async function injectAuth(page, session) {
+  await page.addInitScript((auth) =&gt; {
+    sessionStorage.setItem('sandbox-auth', JSON.stringify(auth))
+    sessionStorage.setItem('sandbox-token', auth.token)
+  }, session)
+}
+
+export async function loginViaApi(page, request) {
+  const session = await fetchAuthToken(request)
+  await injectAuth(page, session)
+  await page.goto('/web/dashboard.html')
+  await helpers.getByTestId('page-dashboard').waitFor()
+}</code></pre>
+          <p>Usado em dashboard, team, settings — specs focam na feature, não no login.</p>
+        </section>
+
+        <section id="fixtures-custom">
+          <h2>Fixtures customizadas</h2>
+          <p>Substitui comandos globais — injeta token e headers em todo <code>request</code>.</p>
+          <pre><code class="language-typescript">export const test = base.extend&lt;{
+  authToken: string
+  userAccessToken: string
+}&gt;({
+  authToken: async ({}, use) =&gt; {
+    const token = await getOrRefreshSystemToken()
+    await use(token)
+  },
+  request: async ({ request }, use) =&gt; {
+    await use(wrapRequestWithDefaultHeaders(request, DEFAULT_HEADERS))
+  },
+})
+
+afterEach(async ({}, testInfo) =&gt; {
+  if (testInfo.status === 'failed') {
+    await testInfo.attach('failure-details', { body: formatError(testInfo) })
+  }
+})</code></pre>
+        </section>
+
+        <section id="expect-constants">
+          <h2>EXPECT — status codes tipados</h2>
+          <pre><code class="language-typescript">export const EXPECT = {
+  happy: 200,
+  noAuth: 403,
+  invalidBearer: 401,
+  notFound: 404,
+  validationError: 422,
+} as const
+
+it(`[${EXPECT.noAuth}] GET without Authorization`, async ({ request }) =&gt; {
+  const res = await request.get('/api/resources')
+  expect(res.status()).toBe(EXPECT.noAuth)
+})</code></pre>
+        </section>
+
+        <section id="route-modules">
+          <h2>Route modules + exchange helpers</h2>
+          <div class="two-col">
+            <pre><code class="language-typescript">export const AUTH_LOGIN_PATH = '/api/auth/login'
+
+export async function postLoginExchange(
+  request, testInfo, label, body
+) {
+  const response = await request.post(AUTH_LOGIN_PATH, { data: body })
+  return attachHttpExchangeReport(testInfo, {
+    label, method: 'POST', url: AUTH_LOGIN_PATH, response,
+  })
+}</code></pre>
+            <ul>
+              <li>URLs centralizadas — sem strings espalhadas</li>
+              <li>Exchange helper = request + attach report</li>
+              <li>Path aliases: <code>@pw/core/*</code>, <code>@pw/helpers/*</code></li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="attach-exchange">
+          <h2>attachHttpExchangeReport</h2>
+          <pre><code class="language-typescript">await attachHttpExchangeReport(testInfo, {
+  label: 'login-200',
+  method: 'POST',
+  url: '/api/auth/login',
+  requestHeaders: { Authorization: 'Bearer …' },  // mascarado
+  response,
+})
+// Anexa: status, headers, body JSON, curl reproduzível</code></pre>
+          <div class="command-tags">
+            <span class="cmd-tag">testInfo.attach</span>
+            <span class="cmd-tag">curl replay</span>
+            <span class="cmd-tag">mask Authorization</span>
+          </div>
+        </section>
+
+        <section id="tags-grep">
+          <h2>Tags, grep &amp; modo serial</h2>
+          <pre><code class="language-typescript">describe('Happy path suite @needs-browser', () =&gt; {
+  describe.configure({ mode: 'serial', timeout: 150_000 })
+  beforeAll(async () =&gt; { /* setup MFA / OAuth once */ })
+})
+
+describe('Negative testing', { tag: '@negative-testing' }, () =&gt; { /* … */ })</code></pre>
+          <pre><code class="language-bash"># CI — jobs separados por tag
+npx npm test --grep-invert '@needs-browser'   # API only
+npx npm test --grep '@needs-browser'          # OAuth browser flow
+npx npm test --grep '@negative-testing'
+npm run test:grep:smoke                              # @smoke (Chromium)</code></pre>
+        </section>
+
+        <section id="global-setup">
+          <h2>globalSetup — cache de sessão</h2>
+          <pre><code class="language-typescript">export default defineConfig({
+  globalSetup: require.resolve('./globalSetup'),
+})
+
+// tests/hooks.js — roda uma vez antes de todos os workers
+// 1. Reutiliza token em .selenium/token-cache.json
+// 2. Login via API
+// 3. Grava storageState em .selenium/.auth/user.json</code></pre>
+          <p>Equivalente ao <code>cy.session</code> — login pesado uma vez, reutilizado em N specs.</p>
+        </section>
+
+        <section id="api-enterprise">
+          <h2>API enterprise — visão geral</h2>
+          <p>Suíte API-only: sem browser, sem UI — foco em contratos REST, OAuth e sync entre serviços.</p>
+          <div class="feature-grid">
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/cypress.svg" alt="" class="tool-icon" aria-hidden="true" /> Legado Cypress</h4>
+              <p>Service Objects + <code>cy.request</code> + localStorage token</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/selenium-logo.svg" alt="" class="tool-icon" aria-hidden="true" /> Selenium atual</h4>
+              <p><code>request</code> fixture + helpers + JWT cache</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/typescript.svg" alt="" class="tool-icon" aria-hidden="true" /> Organização</h4>
+              <p><code>api/gets/</code> · <code>api/patch/</code> · fixtures JSON</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/githubactions.svg" alt="" class="tool-icon" aria-hidden="true" /> CI</h4>
+              <p><code>PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1</code></p>
+            </div>
+          </div>
+        </section>
+
+        <section id="service-objects">
+          <h2>Service Objects — Cypress legado</h2>
+          <p>Equivalente a POM, mas para API — encapsula URLs, auth e métodos HTTP.</p>
+          <pre><code class="language-typescript">export class ProfileApiClient {
+  flushProfile() {
+    return cy.request({
+      method: 'PUT',
+      url: this.url.flushProfile,
+      headers: { Authorization: `Bearer ${localStorage.getItem('access_token')}` },
+    }).its('status').should('eq', 204)
+  }
+
+  getCountries() {
+    return cy.request({ method: 'GET', url: this.url.countries, headers: { /* … */ } })
+  }
+}
+
+cy.wrap(new ProfileApiClient()).as('profileApi')</code></pre>
+        </section>
+
+        <section id="auth-cache">
+          <h2>Auth cache — Cypress → Selenium</h2>
+          <div class="two-col">
+            <pre><code class="language-typescript">// Cypress — localStorage plugin
+before(() =&gt; {
+  preCondition.loginByApi({ username, password })
+  cy.saveLocalStorage()
+})
+beforeEach(() =&gt; cy.restoreLocalStorage())</code></pre>
+            <pre><code class="language-typescript">// Selenium — JWT parse + Map cache
+export async function getOrRefreshToken(user) {
+  const cached = tokenCache.get(user.username)
+  if (cached &amp;&amp; isTokenValid(cached)) return cached
+  const token = await fetchTokenFromOAuth(user)
+  tokenCache.set(user.username, token)
+  return token
+}
+
+if (process.env.AUTH_TOKEN) return process.env.AUTH_TOKEN</code></pre>
+          </div>
+        </section>
+
+        <section id="test-use">
+          <h2>test.use — override de usuário por suite</h2>
+          <pre><code class="language-typescript">export const test = base.extend&lt;{
+  authToken: string
+  testUser: TestUserCredentials | null
+}&gt;({
+  testUser: [null, { option: true }],
+  authToken: async ({ testUser }, use) =&gt; {
+    const token = testUser
+      ? await getOrRefreshTokenForUser(testUser)
+      : await getOrRefreshBusinessToken()
+    await use(token)
+  },
+})
+
+test.use({ testUser: getTestUser('lendingPartner') })</code></pre>
+        </section>
+
+        <section id="api-headers">
+          <h2>Headers de contexto obrigatórios</h2>
+          <pre><code class="language-typescript">export function buildApiHeaders(options: {
+  profileContext: 'KYC' | 'OAA'
+  lineOfBusiness?: 'Brokerage' | 'ConsumerLending'
+}) {
+  return {
+    'X-Profile-Context': options.profileContext,
+    'Correlation-Id': uuid(),
+    'Session-Id': uuid(),
+    'Client-Ip': '192.168.1.1',
+    LineOfBusiness: options.lineOfBusiness ?? 'Brokerage',
+    SourceLob: 'selenium-automation',
+  }
+}</code></pre>
+        </section>
+
+        <section id="golden-fixtures">
+          <h2>Golden fixtures — contrato sem JSON Schema</h2>
+          <pre><code class="language-typescript">export function withoutId(arr) {
+  return arr.map(({ id, ...rest }) =&gt; rest)
+}
+
+export function expectSameMembers(expected, received) {
+  // compara arrays ignorando ordem — diff legível no report
+}
+
+const { body } = await fetchLookup(request, authToken, '/v1/lookups/countries', testInfo)
+expect(response.status()).toBe(200)
+expect(withoutId(body)).toEqual(expectedCountriesFixture)</code></pre>
+        </section>
+
+        <section id="run-patch">
+          <h2>Data-driven — runPatchTests()</h2>
+          <pre><code class="language-typescript">export function runPatchTests(context, { payloads, tag }) {
+  for (const [label, payload] of Object.entries(payloads)) {
+    describe(label, () =&gt; {
+      it(`204 — PATCH accepted, GET profile matches`, async ({ request, authToken }) =&gt; {
+        const patchRes = await request.patch(PATCH_PATH, { headers, data: payload })
+        expect(patchRes.status()).toBe(204)
+        const profile = await pollGetUntilMatch(request, GET_PATH, headers, payload)
+        expect(profile).toMatchObject(normalizePayload(payload))
+      })
+    })
+  }
+}
+
+runPatchTests('KYC', { payloads: EMPLOYED_PAYLOADS, tag: 'employmentCode' })</code></pre>
+        </section>
+
+        <section id="poll-get">
+          <h2>PATCH → poll GET — eventual consistency</h2>
+          <pre><code class="language-typescript">async function pollGetUntilMatch(request, path, headers, expected, deadlineMs = 10_000) {
+  const start = Date.now()
+  while (Date.now() - start &lt; deadlineMs) {
+    const res = await request.get(path, { headers })
+    if (res.status() === 200) {
+      const body = normalizeProfile(await res.json())
+      if (matchesExpected(body, expected)) return body
+    }
+    await new Promise((r) =&gt; setTimeout(r, 500))
+  }
+  throw new Error('GET did not match PATCH payload within deadline')
+}</code></pre>
+        </section>
+
+        <section id="dual-write">
+          <h2>Verificação dual write + read</h2>
+          <pre><code class="language-typescript">profileApi.patchCustomerName(nameBody).should(r =&gt; expect(r.status).to.eq(204))
+profileApi.getBasicProfile().should(r =&gt; {
+  expect(r.body.pendingProfile.customerName).to.deep.include(nameBody)
+})
+lifecycleApi.getBasicProfile().should(r =&gt; {
+  expect(r.body.pendingProfile).to.deep.include(nameBody)
+})</code></pre>
+          <p>PATCH no Profile API + GET no Lifecycle Platform confirma propagação do estado pendente.</p>
+        </section>
+
+        <section id="diff-curl">
+          <h2>Diff + curl no report de falha</h2>
+          <pre><code class="language-typescript">await testInfo.attach('comparison-diff', {
+  body: buildValidationReport(label, expected, received),
+  contentType: 'text/markdown',
+})
+await testInfo.attach('curl-replay', { body: buildCurl('PATCH', url, headers, body) })</code></pre>
+        </section>
+
+        <section id="postman">
+          <h2 class="icon-heading"><img src="slides/assets/icons/postman.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> Postman → Selenium migration</h2>
+          <ul>
+            <li>Pre-request script → <code>buildApiHeaders()</code></li>
+            <li>Tests tab assertions → <code>expect()</code> + golden fixtures</li>
+            <li>Collection env vars → <code>.env</code> + CI/CD variables</li>
+            <li>JWT validation → <code>isTokenValid(token, claims)</code></li>
+          </ul>
+        </section>
+
+        <section id="ci-diagnostics">
+          <h2>CI — env diagnostics &amp; skip condicional</h2>
+          <pre><code class="language-typescript">it('required CI variables are set', async () =&gt; {
+  expect(process.env.CLIENT_ID, 'CLIENT_ID').toBeTruthy()
+  expect(process.env.API_BASE_URL, 'API_BASE_URL').toBeTruthy()
+})
+
+beforeAll(async () =&gt; {
+  test.skip(!process.env.OAUTH_CLIENT_ID, 'OAuth client not configured in CI')
+})</code></pre>
+        </section>
+
+        <section id="pom">
+          <h2>Page Object Model (POM)</h2>
+          <p>
+            Encapsula seletores, ações e assertions — o spec descreve o <em>cenário</em>, não o DOM.
+            Para API-only: use <strong>Service Objects</strong> ou helpers.
+          </p>
+          <div class="pom-diagram">
+            <div class="pom-box">
+              <h4>Spec (.test.js)</h4>
+              <ul>
+                <li>Given / When / Then</li>
+                <li>Sem seletores espalhados</li>
+                <li>Um cenário por <code>it()</code></li>
+              </ul>
+            </div>
+            <div class="pom-arrow">→</div>
+            <div class="pom-box">
+              <h4>Page Object</h4>
+              <ul>
+                <li><code>getByTestId</code> locators</li>
+                <li>Actions (<code>loginWith</code>)</li>
+                <li>Assertions (<code>shouldRedirect…</code>)</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="login-page">
+          <h2>Anatomia — LoginPage.ts</h2>
+          <pre><code class="language-typescript">export class LoginPage {
+  constructor(private readonly page: Page) {}
+
+  emailInput() { return this.helpers.getByTestId('login-email') }
+  submitBtn()  { return this.helpers.getByTestId('login-submit') }
+
+  async visit() {
+    await this.page.goto('/web/login.html')
+    return this
+  }
+
+  async loginWith(email: string, password: string) {
+    await this.emailInput().fill(email)
+    await this.passwordInput().fill(password)
+    await this.submitBtn().click()
+    return this
+  }
+
+  async shouldRedirectToDashboard() {
+    await expect(this.helpers.getByTestId('page-dashboard')).toBeVisible()
+    await expect(this.page).toHaveURL(/\/web\/dashboard\.html/)
+  }
+}</code></pre>
+        </section>
+
+        <section id="team-page">
+          <h2>TeamPage — locators &amp; ações</h2>
+          <table class="compare-table compact">
+            <tbody>
+              <tr class="group-row"><td colspan="2">Locators</td></tr>
+              <tr><td><code>tableRows()</code></td><td><code>users-table tbody tr</code></td></tr>
+              <tr><td><code>nameCell(id)</code></td><td><code>cell-name-{id}</code></td></tr>
+              <tr><td><code>inviteModal()</code></td><td>Modal de convite</td></tr>
+              <tr class="group-row"><td colspan="2">Actions</td></tr>
+              <tr><td><code>search(term)</code></td><td>Filtrar tabela</td></tr>
+              <tr><td><code>filterByRole(role)</code></td><td>Select de role</td></tr>
+              <tr><td><code>openInviteModal()</code></td><td>Abrir + assert visible</td></tr>
+              <tr class="group-row"><td colspan="2">Assertions</td></tr>
+              <tr><td><code>shouldHaveRowCount(n)</code></td><td>Contagem de linhas</td></tr>
+              <tr><td><code>shouldShowInviteError(text)</code></td><td>Validação do modal</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="page-map">
+          <h2>Page Objects do TestFlow</h2>
+          <div class="page-map-item">LoginPage.js <span>auth, validação, API toggle</span></div>
+          <div class="page-map-item">DashboardPage.js <span>KPIs, activity, new run modal</span></div>
+          <div class="page-map-item">TeamPage.js <span>tabela, invite, inline edit</span></div>
+          <div class="page-map-item">SettingsPage.js <span>forms, toggles, save</span></div>
+          <div class="page-map-item">WizardPage.js <span>multi-step, validação, review</span></div>
+          <p class="callout-inline">Specs de Components, Activity, Advanced e States usam <code>helpers</code> diretamente — sem Page Object dedicado ainda.</p>
+        </section>
+
+        <section id="webdriver-waits">
+          <h2 class="icon-heading"><img src="slides/assets/icons/selenium.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> Waits do WebDriver</h2>
+          <p>
+            O Selenium WebDriver 4 usa waits explícitos em <code>support/helpers.js</code>. Cada chamada
+            <code>getByTestId</code> aguarda o elemento existir e ficar visível antes de retornar.
+          </p>
+          <pre><code class="language-javascript">const { until, By } = require('selenium-webdriver')
+
+await driver.wait(until.elementLocated(By.css('[data-testid="page-dashboard"]')), 10000)
+await driver.wait(until.elementIsVisible(element), 10000)
+
+// Timeouts centralizados em support/enums/timeouts.js
+await driver.manage().setTimeouts({
+  implicit: 0,
+  pageLoad: TIMEOUTS.PAGE_LOAD,
+  script: TIMEOUTS.DEFAULT,
+})</code></pre>
+          <div class="command-tags">
+            <span class="cmd-tag">until.elementLocated</span>
+            <span class="cmd-tag">until.elementIsVisible</span>
+            <span class="cmd-tag">TIMEOUTS.DEFAULT</span>
+          </div>
+        </section>
+
+        <section id="mocha-hooks">
+          <h2 class="icon-heading"><img src="slides/assets/icons/mocha.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> Hooks Mocha &amp; reporters</h2>
+          <p><code>tests/hooks.js</code> registra hooks globais via <code>.mocharc.cjs</code>.</p>
+          <pre><code class="language-javascript">module.exports = {
+  mochaHooks: {
+    async beforeAll() {
+      const driver = await getDriver()
+      helpers = new Helpers(driver)
+    },
+    async afterEach() {
+      if (this.currentTest?.state === 'failed') {
+        const filePath = await helpers.takeScreenshot(`failed-${name}`)
+        await attachFailureScreenshot(filePath) // Allure no CI
+      }
+    },
+    async afterAll() {
+      await quitDriver()
+    },
+  },
+}</code></pre>
+          <p>
+            Runs locais: <span class="tool-inline"><img src="slides/assets/icons/mocha.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" />mochawesome</span>
+            → <code>reports/selenium-report.html</code>.
+            CI: <span class="tool-inline"><img src="slides/assets/icons/allure.svg" alt="" class="tool-icon" width="18" height="18" aria-hidden="true" />allure-mocha</span>
+            → <code>allure-results/</code>.
+          </p>
+        </section>
+
+        <section id="allure-ci">
+          <h2 class="icon-heading"><img src="slides/assets/icons/allure.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> Allure no CI</h2>
+          <p>
+            O workflow <code>.github/workflows/selenium.yml</code> faz upload de resultados Allure dos jobs
+            smoke, regression e suite completa. O job <code>publish-allure</code> mescla artifacts
+            e publica o relatório no GitHub Pages.
+          </p>
+          <pre><code class="language-bash">npm run report:allure          # gerar localmente
+npm run report:allure:serve    # gerar + abrir
+npm run allure:merge-results   # mesclar artifacts do CI
+npm run pages:prepare-allure   # preparar para GitHub Pages</code></pre>
+          <div class="command-tags">
+            <span class="cmd-tag">publish-allure</span>
+            <span class="cmd-tag">publish-pages</span>
+            <span class="cmd-tag">screenshots on failure</span>
+          </div>
+        </section>
+
+        <section id="api-page-objects">
+          <h2>Specs API + Page Objects</h2>
+          <p>
+            Suites de UI usam Page Objects; a suite API usa <code>publicRequest</code> — sem browser.
+          </p>
+          <pre><code class="language-javascript">// API — tests/api/auth.api.test.js
+const { publicRequest } = require('../../support/api')
+
+before(async function () {
+  res = await publicRequest('/api/auth/login', { method: 'POST', body: VALID })
+})
+
+// UI — tests/team/team.test.js
+const TeamPage = require('../../pages/TeamPage')
+
+beforeEach(async function () {
+  const helpers = getHelpers()
+  await createAuthSession(helpers)
+  teamPage = new TeamPage(helpers)
+  await teamPage.open()
+})</code></pre>
+          <p>Veja as seções <a href="#pom">Page Object Model</a> e <a href="#api-request">API testing</a> abaixo.</p>
+        </section>
+
+        <section id="factories-fixtures">
+          <h2>Factories &amp; fixtures de dados</h2>
+          <table class="compare-table compact">
+            <tbody>
+              <tr class="group-row"><td colspan="2">fixtures/ (JSON)</td></tr>
+              <tr><td><code>credentials.json</code></td><td>Email/senha válidos e inválidos — login negativo</td></tr>
+              <tr><td><code>team-member.json</code></td><td>Payload do modal invite</td></tr>
+              <tr><td><code>wizard.json</code></td><td>Dados do wizard multi-step</td></tr>
+              <tr class="group-row"><td colspan="2">support/factories/</td></tr>
+              <tr><td><code>index.js</code></td><td>Builders de payload wizard e invite</td></tr>
+              <tr class="group-row"><td colspan="2">support/schemaValidator.js</td></tr>
+              <tr><td><code>validateWithSchema(obj, schema)</code></td><td>Validação AJV para respostas API</td></tr>
+              <tr class="group-row"><td colspan="2">config/env.js</td></tr>
+              <tr><td><code>resolveConfig()</code></td><td>BASE_URL, credenciais demo, flag headless</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="docs-treinamento">
+          <h2>Documentação de treinamento (bloco a bloco)</h2>
+          <p>
+            Cada spec tem um walkthrough detalhado com Given/When/Then, tags e comandos de execução.
+            Escolha o idioma:
+            <a href="en/README.md">English</a> ·
+            <a href="pt/README.md">Português</a>
+          </p>
+          <table class="compare-table compact">
+            <thead>
+              <tr><th>Suite</th><th>Doc EN</th><th>Doc PT</th><th>Comando</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Smoke</td><td><a href="en/tests/smoke/navigation.md">navigation.md</a></td><td><a href="pt/tests/smoke/navigation.md">navigation.md</a></td><td><code>npm run test:smoke</code></td></tr>
+              <tr><td>Auth</td><td><a href="en/tests/auth/login.md">login.md</a></td><td><a href="pt/tests/auth/login.md">login.md</a></td><td><code>npm run test:auth</code></td></tr>
+              <tr><td>Dashboard</td><td><a href="en/tests/dashboard/dashboard.md">dashboard.md</a></td><td><a href="pt/tests/dashboard/dashboard.md">dashboard.md</a></td><td><code>npm run test:dashboard</code></td></tr>
+              <tr><td>Team</td><td><a href="en/tests/team/team.md">team.md</a></td><td><a href="pt/tests/team/team.md">team.md</a></td><td><code>npm run test:team</code></td></tr>
+              <tr><td>Settings</td><td><a href="en/tests/settings/settings.md">settings.md</a></td><td><a href="pt/tests/settings/settings.md">settings.md</a></td><td><code>npm run test:settings</code></td></tr>
+              <tr><td>Components</td><td><a href="en/tests/components/components.md">components.md</a></td><td><a href="pt/tests/components/components.md">components.md</a></td><td><code>npm run test:components</code></td></tr>
+              <tr><td>Wizard</td><td><a href="en/tests/wizard/wizard.md">wizard.md</a></td><td><a href="pt/tests/wizard/wizard.md">wizard.md</a></td><td><code>npm run test:wizard</code></td></tr>
+              <tr><td>Activity</td><td><a href="en/tests/activity/activity.md">activity.md</a></td><td><a href="pt/tests/activity/activity.md">activity.md</a></td><td><code>npm run test:activity</code></td></tr>
+              <tr><td>Advanced</td><td><a href="en/tests/advanced/advanced.md">advanced.md</a></td><td><a href="pt/tests/advanced/advanced.md">advanced.md</a></td><td><code>npm run test:advanced</code></td></tr>
+              <tr><td>UI States</td><td><a href="en/tests/states/states.md">states.md</a></td><td><a href="pt/tests/states/states.md">states.md</a></td><td><code>npm run test:states</code></td></tr>
+              <tr><td>API auth</td><td><a href="en/tests/api/auth.api.md">auth.api.md</a></td><td><a href="pt/tests/api/auth.api.md">auth.api.md</a></td><td><code>npm run test:api</code></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="cobertura">
+          <h2>Cobertura da suíte</h2>
+          <table class="compare-table compact">
+            <thead>
+              <tr><th>Suite</th><th>Spec</th><th>Tags</th><th>O que cobre</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>smoke</code></td><td>navigation.test.js</td><td><code>@smoke</code> <code>@regression</code></td><td>Páginas, sidebar, health API, logout</td></tr>
+              <tr><td><code>auth</code></td><td>login.test.js</td><td><code>@regression</code> <code>@critical</code></td><td>Login UI, sessionStorage, erros, logout</td></tr>
+              <tr><td><code>dashboard</code></td><td>dashboard.test.js</td><td>—</td><td>KPIs, activity, modal new run</td></tr>
+              <tr><td><code>team</code></td><td>team.test.js</td><td>—</td><td>Busca, filtros, paginação, invite, inline edit</td></tr>
+              <tr><td><code>settings</code></td><td>settings.test.js</td><td>—</td><td>Profile, notifications, security, integrations</td></tr>
+              <tr><td><code>components</code></td><td>components.test.js</td><td><code>@regression</code></td><td>Buttons, modal, tabs, accordion</td></tr>
+              <tr><td><code>wizard</code></td><td>wizard.test.js</td><td>—</td><td>Multi-step, validação, review</td></tr>
+              <tr><td><code>activity</code></td><td>activity.test.js</td><td>—</td><td>API fetch, counter, pipeline, file drop</td></tr>
+              <tr><td><code>advanced</code></td><td>advanced.test.js</td><td><code>@regression</code></td><td>Shadow DOM, iframe, mobile viewport</td></tr>
+              <tr><td><code>states</code></td><td>states.test.js</td><td>—</td><td>Skeleton, empty, error, partial load</td></tr>
+              <tr><td><code>api</code></td><td>auth.api.test.js</td><td><code>@api</code> <code>@regression</code></td><td>POST /api/auth/login contracts</td></tr>
+            </tbody>
+          </table>
+          <p class="badge">11 specs · Chrome WebDriver · Mocha 11 + Chai · mochawesome / Allure</p>
+        </section>
+
+        <section id="executar">
+          <h2>Como executar</h2>
+          <div class="feature-grid">
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/mocha.svg" alt="" class="tool-icon" aria-hidden="true" /> Relatório HTML local</h4>
+              <pre><code class="language-bash">npm test
+npm run report:open</code></pre>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/googlechrome.svg" alt="" class="tool-icon" aria-hidden="true" /> Headed</h4>
+              <pre><code class="language-bash">npm run test:headed
+npm run test:team</code></pre>
+            </div>
+          </div>
+          <pre><code class="language-bash">npm test                         # suite completa (11 specs)
+npm run test:smoke               # tag @smoke
+npm run test:regression          # tag @regression
+npm run test:critical            # tag @critical
+npm run test:auth                # login UI
+npm run test:dashboard           # dashboard
+npm run test:team                # team table
+npm run test:settings            # settings forms
+npm run test:components          # UI library
+npm run test:wizard              # multi-step wizard
+npm run test:activity            # dynamic activity page
+npm run test:advanced            # shadow DOM / iframe
+npm run test:states              # loading / empty / error
+npm run test:api                 # auth.api.test.js
+npm run report:allure            # relatório Allure (estilo CI)
+npm run report:open              # abrir HTML mochawesome</code></pre>
+        </section>
+
+        <section id="ci">
+          <h2 class="icon-heading"><img src="slides/assets/icons/githubactions.svg" alt="" class="tool-icon tool-icon--md" aria-hidden="true" /> CI — GitHub Actions</h2>
+          <div class="feature-grid">
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/githubactions.svg" alt="" class="tool-icon" aria-hidden="true" /> Jobs de CI</h4>
+              <p><code>smoke</code>, <code>regression</code>, <code>selenium-run</code> (suite completa) —
+                Chrome headless contra TestFlow na porta 5050</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/docker.svg" alt="" class="tool-icon" aria-hidden="true" /> Service container</h4>
+              <p><code>qaschool/testflow:latest</code> na porta 5050</p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/allure.svg" alt="" class="tool-icon" aria-hidden="true" /> Allure + Pages</h4>
+              <p><code>publish-allure</code> mescla resultados e publica Allure Report 3 no GitHub Pages a cada push em <code>main</code></p>
+            </div>
+            <div class="feature-card">
+              <h4 class="icon-heading"><img src="slides/assets/icons/mocha.svg" alt="" class="tool-icon" aria-hidden="true" /> Artefatos</h4>
+              <p>Resultados Allure por job; screenshots de falha quando testes quebram</p>
+            </div>
+          </div>
+          <p>Workflow: <code>.github/workflows/selenium.yml</code> · jobs: <code>setup</code> → <code>smoke</code> / <code>regression</code> / <code>selenium-run</code> → <code>publish-pages</code> → <code>publish-allure</code></p>
+        </section>
+
+        <section id="boas-praticas">
+          <h2>Boas práticas</h2>
+          <ul>
+            <li><strong>Page Objects</strong> em <code>pages/</code> — locators, actions e assertions isolados</li>
+            <li><code>helpers.getByTestId</code> + <code>data-testid</code> — seletores estáveis no TestFlow</li>
+            <li><code>createAuthSession</code> no <code>beforeEach</code> — specs de feature sem repetir login UI</li>
+            <li><code>before</code> + resposta compartilhada — contratos API sem N requests idênticos</li>
+            <li><code>validateWithSchema</code> — schemas AJV para respostas REST</li>
+            <li><code>publicRequest</code> — testes API sem lançar browser</li>
+            <li>Fixtures JSON — dados determinísticos (<code>credentials</code>, <code>team-member</code>)</li>
+            <li>Um cenário por <code>it()</code> — falhas fáceis de diagnosticar no report</li>
+            <li>Tags <code>@smoke</code> / <code>@regression</code> / <code>@critical</code> nos títulos — filtrar com npm scripts</li>
+            <li>Waits explícitos em <code>helpers.js</code> — nunca confie em implicit wait (está em 0)</li>
+            <li><code>visitWithSession</code> — navega autenticado para qualquer rota</li>
+            <li>Screenshots de falha anexados ao Allure no CI via <code>tests/hooks.js</code></li>
+            <li>Factories em <code>support/factories/</code> — payloads wizard reutilizáveis</li>
+            <li>Leia o walkthrough bloco a bloco em <a href="pt/README.md">docs/pt/</a> ou <a href="en/README.md">docs/en/</a></li>
+            <li><code>npm run test:headed</code> no dev — acompanhe o browser enquanto debuga</li>
+          </ul>
+        </section>
+
+        <section id="proximos-passos">
+          <h2>Próximos passos</h2>
+          <div class="feature-grid">
+            <a class="feature-card" href="slides/index.html" style="text-decoration:none;color:inherit;">
+              <img class="card-logo" src="slides/assets/icons/revealjs.svg" alt="" width="32" height="32" aria-hidden="true" />
+              <h4>Slides interativos</h4>
+              <p>Apresentação Reveal.js com animações e navegação por teclado.</p>
+            </a>
+            <a class="feature-card" href="https://www.selenium.dev/documentation/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;">
+              <img class="card-logo" src="slides/assets/selenium-logo.svg" alt="" width="32" height="32" aria-hidden="true" />
+              <h4>Documentação oficial</h4>
+              <p>selenium.dev — referência completa da API.</p>
+            </a>
+            <a class="feature-card" href="https://www.selenium.dev/documentation/webdriver/waits/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;">
+              <img class="card-logo" src="slides/assets/icons/selenium.svg" alt="" width="32" height="32" aria-hidden="true" />
+              <h4>Waits do WebDriver</h4>
+              <p>Guia oficial de waits explícitos e fluent waits.</p>
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      TestFlow Selenium — Guia completo · Junho 2026 ·
+      <a href="slides/index.html">Voltar aos slides</a>
+    </footer>
+
+    <script src="slides/js/theme.js" data-base="../"></script>
+    <script src="../node_modules/reveal.js/plugin/highlight/highlight.js"></script>
+    <script>hljs.highlightAll()</script>
+    <script>
+      const links = document.querySelectorAll('.sidebar a')
+      const sections = [...links].map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean)
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return
+            links.forEach((l) => l.classList.remove('active'))
+            const active = document.querySelector(`.sidebar a[href="#${entry.target.id}"]`)
+            if (active) active.classList.add('active')
+          })
+        },
+        { rootMargin: '-20% 0px -70% 0px' }
+      )
+
+      sections.forEach((s) => observer.observe(s))
+    </script>
+  </body>
+</html>

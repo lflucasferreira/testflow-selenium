@@ -1,0 +1,10 @@
+node_modules/
+reports/
+mochawesome-report/
+screenshots/
+.cache/
+allure-results/
+allure-report/
+pages-allure-staging/
+allure-results-staging/
+site/
