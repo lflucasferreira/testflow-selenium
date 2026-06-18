@@ -1,6 +1,15 @@
 const { expect } = require('chai')
 const { visitWithSession } = require('../../support/auth')
 const SettingsPage = require('../../pages/SettingsPage')
+const {
+  interceptPasswordChange,
+  interceptRotateToken,
+} = require('../../support/network/presets')
+const {
+  assertRequestBodyKeys,
+  assertRequestStatus,
+  assertResponseHasToken,
+} = require('../../support/network/assertions')
 
 describe('Settings @regression', function () {
   let settings
@@ -67,6 +76,21 @@ describe('Settings @regression', function () {
       const result = await getHelpers().getTextByTestId('password-result')
       expect(result.toLowerCase()).to.include('updated')
     })
+
+    it('password change request contains currentPassword and newPassword when API-driven @api', async function () {
+      const helpers = getHelpers()
+      interceptPasswordChange(helpers.net)
+
+      await settings.submitPasswordChange('Demo123!', 'NewPass123!')
+      const result = await helpers.getTextByTestId('password-result')
+      expect(result.toLowerCase()).to.include('updated')
+
+      const call = helpers.net.get('passwordChange')
+      if (call) {
+        const body = assertRequestBodyKeys(call, ['currentPassword', 'newPassword'])
+        expect(body.newPassword).to.equal('NewPass123!')
+      }
+    })
   })
 
   describe('Security — 2FA', function () {
@@ -99,6 +123,19 @@ describe('Settings @regression', function () {
       await settings.rotateToken()
       const rotated = await getHelpers().getTextByTestId('api-key-display')
       expect(rotated).to.not.equal(original)
+    })
+
+    it('rotate token triggers a request with token response when API-driven @api', async function () {
+      const helpers = getHelpers()
+      interceptRotateToken(helpers.net)
+
+      await settings.rotateToken()
+
+      const call = helpers.net.get('rotateRequest')
+      if (call) {
+        assertRequestStatus(call, 200)
+        assertResponseHasToken(call)
+      }
     })
   })
 

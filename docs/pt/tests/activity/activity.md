@@ -8,16 +8,13 @@
 
 Esta suite valida a **página Activity** — padrões de UI dinâmica incluindo botões de fetch via API, stubbing de rede, contadores ao vivo, simulação de pipeline CI, upload de arquivo e dados de fixture. Ela cobre:
 
-- Fetch de usuários via API com `waitForResponse`
-- Simulação de API lenta com delay via `page.route`
-- Respostas stubadas de lista vazia e erro 500
-- Incremento/decremento/reset de contador ao vivo
-- Polling de progresso de pipeline CI com `expect.poll`
+- Fetch de usuários via spy CDP (`interceptGetUsers`)
+- API lenta com `interceptSlowApi` (passthrough + delay)
+- Lista vazia mockada via `mockApiGet`
+- Contador increment/decrement/reset
 - Carregamento de conteúdo dinâmico
-- Zona de drop de arquivo via `setInputFiles`
-- Navegação de página e validação de fixture
 
-Demonstra [`ActivityPage`](../../../../pages/ActivityPage.ts) e interceptação avançada de rede.
+Demonstra interceptação via [`helpers.net`](../../../../support/network/NetworkInterceptor.js) (Chrome CDP).
 
 ---
 
@@ -43,14 +40,12 @@ Este spec não possui tags Selenium explícitas. O timeout da suite é estendido
 
 | Conceito | Uso neste arquivo |
 |----------|-------------------|
-| [`visitAuthenticated`](../../../../support/auth.ts) | Login via API + navegação para `/web/activity.html` |
-| **Page Object** | [`ActivityPage`](../../../../pages/ActivityPage.ts) |
-| **`page.route`** | Stub, delay e fulfill de respostas de API |
-| **`page.waitForResponse`** | Asserta status de GET `/api/users` |
-| **`expect.poll`** | Faz polling da porcentagem do pipeline até aumentar |
-| **`test.step`** | Rotula sub-ações no teste de fetch users |
-| **`setInputFiles`** | Simula upload de arquivo na drop zone |
-| [`readFixture`](../../../../support/helpers/fixtures.ts) | Carrega fixture JSON para assertion offline |
+| [`visitWithSession`](../../../../support/auth.js) | Login via API + navegação para `/web/activity.html` |
+| **`interceptGetUsers()`** | Spy Fase 1 em GET `/api/users` |
+| **`interceptSlowApi(ms)`** | Passthrough com delay em GET `/api/slow` |
+| **`mockApiGet(fixture, pattern)`** | Mock Fase 2 com fixture `users/empty-list.json` |
+| **`waitForIntercept(net, alias)`** | Aguarda chamada capturada pelo CDP |
+| **`assertRequestStatus(call, 200)`** | Assert de status HTTP na resposta capturada |
 
 ---
 
@@ -58,169 +53,50 @@ Este spec não possui tags Selenium explícitas. O timeout da suite é estendido
 
 ### Bloco 1 — Setup
 
-```typescript
-import { test, expect } from 'mocha + chai'
-import { ActivityPage } from '../../pages/ActivityPage'
-import { visitAuthenticated } from '../../support/auth'
-import { readFixture } from '../../support/helpers/fixtures'
+```javascript
+const { visitWithSession } = require('../../support/auth')
 
-describe('Activity — dynamic UI & API interactions', () => {
-  describe.configure({ timeout: 15_000 })
-
-  beforeEach(async ({ page, request }) => {
-    await visitAuthenticated(page, request, '/web/activity.html')
-    await expect(new ActivityPage(page).pageRoot()).toBeVisible()
-  })
+beforeEach(async function () {
+  const helpers = getHelpers()
+  await visitWithSession(helpers, '/web/activity.html')
+  await helpers.getByTestId('page-activity')
+})
 ```
-
-- **Dado:** cada teste começa autenticado na página Activity.
-- **Quando:** `visitAuthenticated` injeta sessão e navega.
-- **Então:** a raiz `page-activity` fica visível.
 
 ---
 
-### Bloco 2 — Interações com API
+### Bloco 2 — Interações com API (spy, mock, slow)
 
-```typescript
-  describe('API interactions', () => {
-    it('fetch users via API button returns result', async ({ page }) => {
-      const activity = new ActivityPage(page)
-      const usersRequest = page.waitForResponse(
-        (res) => res.url().includes('/api/users') && res.request().method() === 'GET',
-      )
+```javascript
+const { interceptGetUsers, interceptSlowApi, mockApiGet } = require('../../support/network/presets')
+const { waitForIntercept, assertRequestStatus } = require('../../support/network/assertions')
 
-      await test.step('Trigger fetch users', async () => {
-        await activity.fetchUsers()
-      })
+interceptGetUsers(helpers.net)
+await helpers.clickByTestId('fetch-users-btn')
+const call = await waitForIntercept(helpers.net, 'getUsers')
+assertRequestStatus(call, 200)
 
-      const response = await usersRequest
-      expect(response.status()).toBe(200)
-      await activity.shouldShowApiResult()
-    })
+await interceptSlowApi(helpers.net, 1500)
+await helpers.clickByTestId('fetch-slow-btn')
+await waitForIntercept(helpers.net, 'slowApi')
+
+await mockApiGet(helpers.net, 'users/empty-list', /\/api\/users/)
+await helpers.clickByTestId('fetch-users-btn')
+await waitForIntercept(helpers.net, 'mock_users_empty-list')
 ```
 
-- **Dado:** a página Activity com botão "Fetch users".
-- **Quando:** o botão é clicado.
-- **Então:** GET `/api/users` retorna 200 e a área de resultado é preenchida.
-
-**Stub de API lenta:**
-
-```typescript
-    it('handles slow API with delayed response', async ({ page }) => {
-      await page.route(/\/api\/users/, async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 1200))
-        await route.continue()
-      })
-
-      const activity = new ActivityPage(page)
-      await activity.fetchSlowBtn().click()
-      await activity.shouldShowApiResult()
-    })
-```
-
-- **Dado:** um route handler adiciona delay de 1,2s em `/api/users`.
-- **Quando:** o botão de fetch lento é clicado.
-- **Então:** a UI ainda exibe resultado após o delay.
-
-**Stub de lista vazia:**
-
-```typescript
-    it('stubbed empty users list shows zero count message', async ({ page }) => {
-      await page.route(/\/api\/users/, (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ users: [], total: 0 }),
-        }),
-      )
-
-      const activity = new ActivityPage(page)
-      await activity.fetchUsers()
-      await expect(activity.apiResult()).toContainText('Fetched 0 users')
-    })
-```
-
-- **Dado:** a API está stubada para retornar array vazio de usuários.
-- **Quando:** o fetch é disparado.
-- **Então:** o resultado exibe "Fetched 0 users".
+- **Dado:** Activity com botões de fetch.
+- **Quando:** presets spy/mock são registrados antes do clique.
+- **Então:** CDP captura ou substitui a requisição; a UI reflete o resultado.
 
 ---
 
 ### Bloco 3 — Contador ao vivo
 
-```typescript
-  describe('Live counter', () => {
-    it('increments and decrements counter value', async ({ page }) => {
-      const activity = new ActivityPage(page)
-      await activity.incrementCounter(2)
-      await activity.shouldShowCounter(2)
-      await activity.counterDecrement().click()
-      await activity.shouldShowCounter(1)
-    })
-  })
+```javascript
+await helpers.clickByTestId('counter-increment')
+expect(await helpers.getTextByTestId('counter-value')).to.include('2')
 ```
-
-- **Dado:** contador inicia em 0.
-- **Quando:** increment é clicado duas vezes e decrement uma vez.
-- **Então:** contador exibe 1 com badge de sessão visível.
-
----
-
-### Bloco 4 — Simulação de pipeline CI
-
-```typescript
-  describe('CI pipeline simulation', () => {
-    it('pipeline percentage increases over time', async ({ page }) => {
-      const activity = new ActivityPage(page)
-      await activity.startPipeline()
-      const initial = parseInt((await activity.pipelinePct().innerText()).replace('%', ''), 10)
-      await expect.poll(async () => {
-        const pct = parseInt((await activity.pipelinePct().innerText()).replace('%', ''), 10)
-        return pct
-      }, { timeout: 5000 }).toBeGreaterThan(initial)
-    })
-  })
-```
-
-- **Dado:** pipeline está idle.
-- **Quando:** Start é clicado.
-- **Então:** badge muda de Idle e a porcentagem aumenta ao longo do tempo via polling.
-
----
-
-### Bloco 5 — Drop zone de arquivo & fixtures
-
-```typescript
-  describe('File drop zone', () => {
-    it('drop zone accepts file via setInputFiles', async ({ page }) => {
-      const activity = new ActivityPage(page)
-      const fileInput = page.locator('[data-testid="drop-zone"] input[type="file"]')
-      if (await fileInput.count()) {
-        await fileInput.setInputFiles('fixtures/sample-upload.txt')
-      }
-      await expect(activity.pageRoot()).toBeVisible()
-    })
-  })
-```
-
-- **Dado:** um input de arquivo dentro da drop zone.
-- **Quando:** `setInputFiles` anexa um arquivo de exemplo.
-- **Então:** a página permanece estável (sem crash).
-
-```typescript
-  describe('Fixture data', () => {
-    it('countries lookup fixture exposes expected codes', async () => {
-      const data = readFixture<{ countries: Array<{ code: string; name: string }> }>(
-        'lookups/countries.json',
-      )
-      expect(data.countries.map((c) => c.code)).toEqual(expect.arrayContaining(['CA', 'US', 'BR']))
-    })
-  })
-```
-
-- **Dado:** uma fixture JSON em disco.
-- **Quando:** `readFixture` carrega sem browser.
-- **Então:** códigos de país esperados estão presentes.
 
 ---
 
@@ -235,5 +111,6 @@ npx npm test tests/activity/activity.test.js
 
 ## Referências relacionadas
 
-- Page Object: [`pages/ActivityPage.ts`](../../../../pages/ActivityPage.ts)
-- Suite API rules (mutação de resposta): [`tests/api/rules.api.test.js`](../../../../tests/api/rules.api.test.js)
+- Camada de rede: [`support/network/NetworkInterceptor.js`](../../../../support/network/NetworkInterceptor.js)
+- Contratos hard: [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js)
+- Fixture lista vazia: [`fixtures/users/empty-list.json`](../../../../fixtures/users/empty-list.json)

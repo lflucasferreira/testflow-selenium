@@ -14,7 +14,7 @@ Este módulo cobre **testes de contrato e integração** do endpoint de login. V
 - Respostas 4xx para payloads malformados
 - Integração UI + rede com toggle de API e erro 500 stubado
 
-Combina testes de API puros via fixture `request` com testes de interceptação baseados em browser.
+Testes puros de API usam `publicRequest()` neste arquivo. Contratos browser + CDP estão em [`contracts.test.js`](../../../../tests/network/contracts.test.js) — veja [contracts.md](../network/contracts.md).
 
 ---
 
@@ -38,12 +38,10 @@ Este spec não possui tags Selenium explícitas. Roda no projeto `api`.
 
 | Conceito | Uso neste arquivo |
 |----------|-------------------|
-| **Fixture `request`** | Cliente HTTP sem browser |
-| **`beforeAll`** | Requisição de login única compartilhada entre testes de credenciais válidas |
-| **`APIResponse`** | Resposta tipada armazenada em variáveis de escopo do describe |
-| **`page.waitForRequest`** | Captura POST de login do fluxo UI |
-| **`page.route` + `route.fulfill`** | Stub de erro 500 no endpoint de login |
-| **Page Object** | [`LoginPage`](../../../../pages/LoginPage.ts) para bloco de intercept |
+| **`publicRequest()`** | Cliente HTTP sem browser (`support/api.js`) |
+| **`before()`** | Login único compartilhado entre testes de credenciais válidas |
+| **`validateWithSchema()`** | Validação Ajv no body da resposta |
+| **Contratos de rede** | Spy/mock + schema em [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js) |
 
 ---
 
@@ -156,50 +154,20 @@ describe('API — POST /api/auth/login', () => {
 
 ---
 
-### Bloco 5 — Intercept — fluxo de login
+### Bloco 5 — Contratos de rede (spec separado)
 
-```typescript
-  describe('Intercept — login flow validates network contract', () => {
-    it('API toggle sends POST with correct payload and token response', async ({ page }) => {
-      const login = new LoginPage(page)
-      const loginCall = page.waitForRequest(
-        (req) => req.url().includes(ENDPOINT) && req.method() === 'POST',
-      )
+Testes de intercept + contrato Ajv movidos para [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js):
 
-      await login.visit()
-      await login.toggleUseApi()
-      await login.fillEmail(VALID.email)
-      await login.fillPassword(VALID.password)
-      await login.submit()
+```javascript
+helpers.net.spy('POST', ENDPOINT, { alias: 'loginCall' })
+await loginPage.toggleUseApi()
+await loginPage.loginWith(config.demoEmail, config.demoPassword)
 
-      const request = await loginCall
-      const response = await request.response()
-      expect(request.postDataJSON().email).toBe(VALID.email)
-      expect(response!.status()).toBe(200)
-    })
-
-    it('stubbed 500 keeps user on login page without crashing', async ({ page }) => {
-      await page.route('**/api/auth/login', (route) =>
-        route.fulfill({
-          status: 500,
-          contentType: 'application/json',
-          body: JSON.stringify({ error: 'Internal Server Error' }),
-        }),
-      )
-
-      const login = new LoginPage(page)
-      await login.visit()
-      await login.toggleUseApi()
-      await login.loginWith(VALID.email, VALID.password)
-
-      await expect(page).toHaveURL(/\/web\/login\.html/)
-    })
-  })
+const call = await waitForIntercept(helpers.net, 'loginCall')
+assertResponseSchema(call, loadFixture('schemas/auth-login.json'))
 ```
 
-- **Dado:** página de login com toggle de API ou 500 stubado.
-- **Quando:** usuário submete credenciais.
-- **Então:** contrato de rede é verificado ou erro é tratado graciosamente sem navegação.
+Veja [network/contracts.md](../network/contracts.md) para o walkthrough completo.
 
 ---
 
@@ -214,6 +182,5 @@ npx npm test tests/api/auth.api.test.js
 
 ## Referências relacionadas
 
-- Helpers de auth: [`support/auth.ts`](../../../../support/auth.ts)
-- Saúde API smoke (subset): [`tests/smoke/navigation.test.js`](../../../../tests/smoke/navigation.test.js)
-- Suite UI de login: [`tests/auth/login.test.js`](../../../../tests/auth/login.test.js)
+- Contratos de rede: [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js)
+- Login UI + stub 500: [`tests/auth/login.test.js`](../../../../tests/auth/login.test.js)

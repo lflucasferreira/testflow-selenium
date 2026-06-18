@@ -29,8 +29,8 @@ class LoginPage extends BasePage {
   }
 
   async toggleUseApi() {
-    const checkbox = await this.helpers.getByTestId('login-use-api')
-    await checkbox.click()
+    const checkbox = await this.helpers.getLocatedByTestId('login-use-api')
+    await this.helpers.executeScript('arguments[0].click();', checkbox)
     return this
   }
 

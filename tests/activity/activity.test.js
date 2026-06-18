@@ -1,5 +1,14 @@
 const { expect } = require('chai')
 const { visitWithSession } = require('../../support/auth')
+const {
+  interceptGetUsers,
+  interceptSlowApi,
+  mockApiGet,
+} = require('../../support/network/presets')
+const {
+  waitForIntercept,
+  assertRequestStatus,
+} = require('../../support/network/assertions')
 
 describe('Activity @regression — dynamic UI interactions', function () {
   beforeEach(async function () {
@@ -10,9 +19,35 @@ describe('Activity @regression — dynamic UI interactions', function () {
 
   it('fetches users via API button @smoke @api', async function () {
     const helpers = getHelpers()
+    interceptGetUsers(helpers.net)
+
     await helpers.clickByTestId('fetch-users-btn')
+    const call = await waitForIntercept(helpers.net, 'getUsers')
+    assertRequestStatus(call, 200)
+
     const result = await helpers.getTextByTestId('api-result')
     expect(result.trim()).to.not.be.empty
+  })
+
+  it('handles slow API with intercept delay @api', async function () {
+    const helpers = getHelpers()
+    await interceptSlowApi(helpers.net, 1500)
+
+    await helpers.clickByTestId('fetch-slow-btn')
+    await waitForIntercept(helpers.net, 'slowApi')
+
+    await helpers.getByTestId('api-result')
+  })
+
+  it('uses mockApiGet with empty users fixture @api', async function () {
+    const helpers = getHelpers()
+    await mockApiGet(helpers.net, 'users/empty-list', /\/api\/users/)
+
+    await helpers.clickByTestId('fetch-users-btn')
+    await waitForIntercept(helpers.net, 'mock_users_empty-list')
+
+    const result = await helpers.getTextByTestId('api-result')
+    expect(result).to.include('Fetched 0 users')
   })
 
   it('increments and decrements counter', async function () {

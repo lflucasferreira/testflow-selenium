@@ -7,6 +7,6 @@ Choose your language:
 - **[English](en/README.md)** — block-by-block walkthrough of each test file
 - **[Português (pt-BR)](pt/README.md)** — walkthrough bloco a bloco de cada arquivo de teste
 
-Other resources: [slides](slides/) · [complete guide EN](complete-guide.html) · [guia PT](guia-completo.html) · [selector strategy](selector-strategy.md) · [interview questions (PT)](selenium-technical-interview-questions.md)
+Other resources: [slides](slides/) · [complete guide EN](complete-guide.html) · [guia PT](guia-completo.html) · [selector strategy](selector-strategy.md) · [interview questions (PT)](selenium-technical-interview-questions.md) · [network contracts EN](en/tests/network/contracts.md)
 
 CI runs smoke, regression, and full E2E jobs (`.github/workflows/selenium.yml`); Allure Report is published on every push to `main`.

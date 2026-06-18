@@ -2,6 +2,7 @@
 
 > Banco de perguntas para entrevistas com recrutadores técnicos, QA leads, SDETs e engenheiros de software.  
 > Cobertura baseada no conteúdo dos slides (`docs/slides/index.html`), na suíte **testflow-selenium** (Selenium WebDriver 4 + Mocha 11 + Chai) e em tópicos frequentes em empresas brasileiras e internacionais.  
+> **Respostas completas (PT/EN):** [`selenium-qa-pt.json`](./selenium-qa-pt.json) · [`selenium-qa-en.json`](./selenium-qa-en.json) · UI interativa no [curriculum](/interview/selenium)  
 > **Legenda:** `[SLIDE]` = abordado na apresentação · `[PROJETO]` = presente na suíte TestFlow · `[EXTRA]` = comum em entrevistas, fora dos slides/projeto.
 
 ---
@@ -244,6 +245,11 @@
 | 9.10 | Quando mock de API mascara bug real — como equilibrar? | `[EXTRA]` |
 | 9.11 | Como testar retry de API na UI com mocks sequenciais? | `[EXTRA]` |
 | 9.12 | Route/intercept funciona em API tests com `fetch` direto? | `[PROJETO]` |
+| 9.13 | O que faz `NetworkInterceptor.attach(driver)` no `beforeAll`? | `[PROJETO]` |
+| 9.14 | Qual a diferença entre `waitForIntercept()` e `helpers.net.get()`? | `[PROJETO]` |
+| 9.15 | Quais presets existem em `support/network/presets.js`? | `[PROJETO]` |
+| 9.16 | Por que interceptação CDP exige Chrome no testflow-selenium? | `[PROJETO]` |
+| 9.17 | Como validar contrato REST capturado na UI com Ajv (`assertResponseSchema`)? | `[PROJETO]` |
 
 ---
 
@@ -465,8 +471,8 @@
 | 21.2 | Selenium vs Playwright — prós e contras? | `[SLIDE]` `[EXTRA]` |
 | 21.3 | Cypress vs Playwright vs Selenium — tabela comparativa (protocolo, linguagens, auto-wait)? | `[EXTRA]` |
 | 21.4 | Por que empresas ainda usam Selenium em 2026? | `[EXTRA]` |
-| 21.5 | Qual o equivalente Cypress `cy.intercept` no Selenium? | `[EXTRA]` |
-| 21.6 | Qual o equivalente Playwright `page.route` no Selenium? | `[EXTRA]` |
+| 21.5 | Qual o equivalente Cypress `cy.intercept` no Selenium? | `[PROJETO]` |
+| 21.6 | Qual o equivalente Playwright `page.route` no Selenium? | `[PROJETO]` |
 | 21.7 | Qual o equivalente Cypress `cy.session` no Selenium? | `[EXTRA]` |
 | 21.8 | Qual o equivalente Playwright `storageState` no Selenium? | `[EXTRA]` |
 | 21.9 | Qual o equivalente Cypress `cy.request` / Playwright `request` no testflow-selenium? | `[SLIDE]` `[PROJETO]` |
@@ -579,23 +585,61 @@
 
 ---
 
+## Respostas de referência — Network & comparações `[PROJETO]`
+
+Respostas curtas alinhadas ao **testflow-selenium** (camada `support/network/`).
+
+### 9. Network, Mock e Interceptação
+
+| # | Resposta |
+|---|----------|
+| **9.1** | Não nativamente no W3C WebDriver. No projeto usamos **CDP** via `driver.createCDPConnection('page')` encapsulado em `NetworkInterceptor`. |
+| **9.2** | **CDP** (`Network.enable` spy + `Fetch.fulfillRequest` mock), proxy MITM (BrowserMob), ou stub de `fetch` via `executeScript` (frágil). O projeto usa CDP. |
+| **9.3** | Toggle **Use API** no login dispara `fetch` real → spy. Activity **Fetch users** → spy GET `/api/users`. Erros/limites → mock (`stubLoginFailure`, `mockApiGet`). Team/Settings → UI-only hoje; spy opcional com `if (call)`. |
+| **9.4** | `NetworkInterceptor`: `Network.enable` captura request/response; `Fetch.enable` + `Fetch.fulfillRequest` para mock; listener em `driver._cdpWsConnection.on('message')`. |
+| **9.5** | `await stubLoginFailure(helpers.net, 500)` antes do login com API toggle — mock via CDP Fetch. |
+| **9.6** | `interceptGetUsers(helpers.net)` → click `fetch-users-btn` → `waitForIntercept(helpers.net, 'getUsers')` → `assertRequestStatus(call, 200)`. |
+| **9.7** | **Spy** observa tráfego real (CDP Network). **Mock** substitui resposta (`Fetch.fulfillRequest`) ou atrasa passthrough (`interceptSlowApi`). |
+| **9.8** | `await connection.send('Network.enable', {})` + handler em `Network.requestWillBeSent`, `Network.responseReceived`, `Network.loadingFinished` + `Network.getResponseBody`. |
+| **9.9** | `executeScript` para sobrescrever `window.fetch` antes da navegação — útil sem CDP, mas quebra fácil e não cobre XHR. Preferir CDP no Chrome. |
+| **9.10** | Spy + contrato Ajv em happy path real; mock só para erros, listas vazias, slow API ou indisponibilidade — nunca mockar 100% dos fluxos críticos. |
+| **9.11** | Registrar dois `mock()` sequenciais com aliases distintos ou reset + nova regra entre tentativas; `helpers.net.reset()` no `beforeEach`. |
+| **9.12** | **Não.** `publicRequest()` usa Node `fetch` fora do browser — CDP não vê. API pura em `tests/api/`; intercept UI em `tests/auth`, `tests/activity`, `tests/network/contracts`. |
+| **9.13** | Cria `NetworkInterceptor`, abre CDP, habilita Network, registra listener de mensagens; expõe `helpers.net` para todos os specs via `tests/hooks.js`. |
+| **9.14** | `waitForIntercept` **bloqueia** até capturar (poll 100ms, timeout 8s). `get()` retorna última captura **sem esperar** — ideal para asserts opcionais (Team/Settings UI-only). |
+| **9.15** | `interceptLogin`, `interceptGetUsers`, `interceptInvite`, `interceptPutUser`, `interceptPatchUser`, `interceptPasswordChange`, `interceptRotateToken`, `stubLoginFailure`, `stubEmptyUsersList`, `mockApiGet`, `interceptSlowApi`. |
+| **9.16** | CDP é protocolo Chromium; Firefox/Safari não expõem a mesma API via Selenium 4. CI roda Chrome headless. |
+| **9.17** | Capturar com spy → `assertResponseSchema(call, loadFixture('schemas/auth-login.json'))` em `support/network/assertions.js` (Ajv). Spec: `tests/network/contracts.test.js`. |
+
+### 21. Comparações — equivalentes no projeto
+
+| # | Resposta |
+|---|----------|
+| **21.5** | `helpers.net.spy()` + presets (`interceptLogin`) + `waitForIntercept(net, alias)` — espelha `cy.intercept` + `cy.wait('@alias')`. Mock: `helpers.net.mock()` / `stubLoginFailure`. |
+| **21.6** | Mesma camada CDP: `mock()` ≈ `route.fulfill`, `interceptSlowApi({ passthrough: true })` ≈ `route.continue` com delay. Implementação em `NetworkInterceptor.js`. |
+| **21.9** | `publicRequest()` e `apiRequest()` em `support/api.js` (Node fetch, sem browser). |
+| **21.10** | `helpers.getByTestId('login-email')` → `[data-testid="login-email"]` em `support/helpers.js`. |
+
+---
+
 ## Mapa rápido — testflow-selenium
 
 | Suite | Spec | Tópicos para entrevista |
 |-------|------|-------------------------|
 | Smoke | `tests/smoke/navigation.test.js` | Data-driven pages, health API, tags `@smoke` |
-| Auth | `tests/auth/login.test.js` | UI login, sessionStorage, Chai, `[TC-xxxx]` |
+| Auth | `tests/auth/login.test.js` | UI login, sessionStorage, CDP spy/mock login |
 | Dashboard | `tests/dashboard/dashboard.test.js` | KPIs, activity feed, new run modal |
-| Team | `tests/team/team.test.js` | Tabela, search, filter, pagination, invite |
-| Settings | `tests/settings/settings.test.js` | Form, toggles, save feedback |
+| Team | `tests/team/team.test.js` | Tabela, search, invite, spy opcional |
+| Settings | `tests/settings/settings.test.js` | Form, toggles, spy password/rotate opcional |
 | Components | `tests/components/components.test.js` | Toast, tabs, accordion, modal |
 | Wizard | `tests/wizard/wizard.test.js` | Multi-step, validação, review, factory |
-| Activity | `tests/activity/activity.test.js` | Fetch real, counter, dynamic content |
+| Activity | `tests/activity/activity.test.js` | Spy GET users, slow API, mock empty list |
+| Network | `tests/network/contracts.test.js` | Hard contract Ajv, login/users schema |
 | Advanced | `tests/advanced/advanced.test.js` | Shadow DOM, iframe, external links |
 | States | `tests/states/states.test.js` | Skeleton, empty, error, partial loading |
 | API | `tests/api/auth.api.test.js` | REST, Ajv schema, Bearer token, `before()` |
 
-**Stack de referência:** `selenium-webdriver` 4 · Mocha 11 · Chai 4 · mochawesome 7 · allure-mocha 3 · `.mocharc.cjs` · `tests/hooks.js` · `support/helpers.js`
+**Stack de referência:** `selenium-webdriver` 4 · Mocha 11 · Chai 4 · Ajv · CDP `NetworkInterceptor` · mochawesome 7 · allure-mocha 3 · `.mocharc.cjs` · `tests/hooks.js` · `support/network/` · `support/helpers.js`
 
 ---
 
@@ -603,7 +647,7 @@
 
 | Métrica | Valor |
 |---------|-------|
-| Total de perguntas | **280+** |
+| Total de perguntas | **369** |
 | Cobertas nos slides `[SLIDE]` | ~120 |
 | Presentes no projeto `[PROJETO]` | ~90 |
 | Complementares `[EXTRA]` | ~70 |
@@ -633,7 +677,7 @@
 - [Allure Report + Mocha](https://allurereport.org/docs/mocha/)
 - Slides do projeto: `docs/slides/index.html`
 - Espelhos: `testflow-cypress`, `testflow-playwright`
-- Suíte local: `README.md`, `.mocharc.cjs`, `pages/`, `support/helpers.js`, `tests/hooks.js`
+- Suíte local: `README.md`, `.mocharc.cjs`, `support/network/`, `pages/`, `support/helpers.js`, `tests/hooks.js`
 
 ---
 

@@ -4,6 +4,11 @@ const { clearSession } = require('../../support/auth')
 const LoginPage = require('../../pages/LoginPage')
 const { loadFixture } = require('../../support/api')
 const { TC, tc } = require('../../support/enums/testCases')
+const { interceptLogin, stubLoginFailure } = require('../../support/network/presets')
+const {
+  waitForIntercept,
+  assertRequestStatus,
+} = require('../../support/network/assertions')
 
 describe('Authentication @regression', function () {
   let loginPage
@@ -43,6 +48,19 @@ describe('Authentication @regression', function () {
     it(`${tc(TC.AUTH_LOGIN_SUCCESS, 'logs in via UI and redirects to dashboard')} @smoke @critical`, async function () {
       const config = getConfig()
       await loginPage.loginWith(config.demoEmail, config.demoPassword)
+      await loginPage.shouldRedirectToDashboard()
+    })
+
+    it('logs in with API toggle enabled @api', async function () {
+      const helpers = getHelpers()
+      const config = getConfig()
+      interceptLogin(helpers.net)
+
+      await loginPage.toggleUseApi()
+      await loginPage.loginWith(config.demoEmail, config.demoPassword)
+
+      const call = await waitForIntercept(helpers.net, 'loginApi')
+      assertRequestStatus(call, 200)
       await loginPage.shouldRedirectToDashboard()
     })
 
@@ -124,6 +142,26 @@ describe('Authentication @regression', function () {
         const afterUrl = await helpers.getCurrentUrl()
         return !afterUrl.includes('/web/login.html')
       }, 10000)
+    })
+  })
+
+  describe('Network intercept @api', function () {
+    it('stubbed 500 keeps user on login page without crashing', async function () {
+      const helpers = getHelpers()
+      const config = getConfig()
+      await stubLoginFailure(helpers.net, 500)
+
+      await loginPage.toggleUseApi()
+      await loginPage.loginWith(config.demoEmail, config.demoPassword)
+
+      await waitForIntercept(helpers.net, 'loginFail')
+      await loginPage.shouldBeOnLoginPage()
+
+      const exists = await helpers.existsByTestId('login-result', 2000)
+      if (exists) {
+        const text = await helpers.getTextByTestId('login-result')
+        expect(text.trim()).to.not.be.empty
+      }
     })
   })
 })

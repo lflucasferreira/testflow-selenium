@@ -17,7 +17,9 @@ Esta suite valida a **página Team** — uma tabela rica em dados com busca, fil
 - Edição inline de linha com interceptação opcional de API
 - Filtro de lista de frameworks
 
-Demonstra [`TeamPage`](../../../../pages/TeamPage.ts) e espionagem de rede com `page.waitForRequest`.
+Demonstra [`TeamPage`](../../../../pages/TeamPage.js) e spy opcional com presets `helpers.net`.
+
+> **Nota:** No TestFlow atual, invite e edição inline são **somente UI** (sem chamadas reais a `/api/`). Assertions usam `helpers.net.get(alias)` com `if (call)` — mesmo padrão do Cypress.
 
 ---
 
@@ -43,11 +45,12 @@ Este spec não possui tags Selenium explícitas. Roda no projeto `team`.
 
 | Conceito | Uso neste arquivo |
 |----------|-------------------|
-| [`visitAuthenticated`](../../../../support/auth.ts) | Login via API + navegação direta para `/web/team.html` |
-| **Page Object** | [`TeamPage`](../../../../pages/TeamPage.ts) — helpers de tabela, busca, modal e edição |
-| **`page.waitForRequest`** | Captura POST/PUT/PATCH no convite e no save da edição |
-| **`locator.evaluateAll`** | Lê texto das células para assertions de ordem de sort |
-| **`postDataJSON()`** | Inspeciona payload da requisição interceptada |
+| [`visitWithSession`](../../../../support/auth.js) | Login via API + navegação para `/web/team.html` |
+| **Page Object** | [`TeamPage`](../../../../pages/TeamPage.js) |
+| **`interceptInvite()`** | Spy POST `/api/**` — alias `inviteApi` |
+| **`interceptPutUser()` / `interceptPatchUser()`** | Spy em save de edição inline |
+| **`helpers.net.get(alias)`** | Assert opcional quando a API é chamada |
+| **`assertRequestBodyKeys(call, keys)`** | Valida payload capturado |
 
 ---
 
@@ -229,6 +232,7 @@ npx npm test tests/team/team.test.js
 
 ## Referências relacionadas
 
-- Page Object: [`pages/TeamPage.ts`](../../../../pages/TeamPage.ts)
+- Page Object: [`pages/TeamPage.js`](../../../../pages/TeamPage.js)
+- Network presets: [`support/network/presets.js`](../../../../support/network/presets.js)
 - Fixture: [`fixtures/team-member.json`](../../../../fixtures/team-member.json)
 - Helpers de auth: [`support/auth.ts`](../../../../support/auth.ts)

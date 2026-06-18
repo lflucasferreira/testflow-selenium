@@ -48,11 +48,12 @@ npm run test:auth                           # auth suite
 | Advanced | [advanced.md](tests/advanced/advanced.md) | [`tests/advanced/advanced.test.js`](../../tests/advanced/advanced.test.js) |
 | UI States | [states.md](tests/states/states.md) | [`tests/states/states.test.js`](../../tests/states/states.test.js) |
 
-### API
+### API & Network
 
 | Suite | Documentation | Test file |
 |-------|---------------|-----------|
 | API — auth contract | [auth.api.md](tests/api/auth.api.md) | [`tests/api/auth.api.test.js`](../../tests/api/auth.api.test.js) |
+| Network — hard contracts | [contracts.md](tests/network/contracts.md) | [`tests/network/contracts.test.js`](../../tests/network/contracts.test.js) |
 
 > Smoke tests in [`navigation.test.js`](../../tests/smoke/navigation.test.js) also cover API health, login, users list, and error endpoints.
 
@@ -68,6 +69,7 @@ The docs cover, among other topics:
 - **Page Object Model:** classes in [`pages/`](../../pages/)
 - **Helpers:** `getByTestId`, `clickByTestId`, explicit waits in [`support/helpers.js`](../../support/helpers.js)
 - **API testing:** `publicRequest`, JSON Schema validation with Ajv
+- **Network intercept (CDP):** `helpers.net` via [`NetworkInterceptor`](../../support/network/NetworkInterceptor.js) — spy, mock, `waitForIntercept`, presets in [`support/network/presets.js`](../../support/network/presets.js)
 - **Test data:** JSON fixtures in [`fixtures/`](../../fixtures/), factories in [`support/factories/`](../../support/factories/)
 - **Selectors:** `data-testid` via `helpers.getByTestId` — see [`selector-strategy.md`](../selector-strategy.md)
 - **Reports:** mochawesome locally · Allure on CI/GitHub Pages

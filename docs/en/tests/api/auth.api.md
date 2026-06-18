@@ -14,7 +14,7 @@ This module covers **contract and integration tests** for the login endpoint. It
 - 4xx responses for malformed payloads
 - UI + network integration with API toggle and stubbed 500 error
 
-It combines pure API tests via the `request` fixture with browser-based interception tests.
+Pure API tests use `publicRequest()` in this file. Browser + CDP contract tests live in [`contracts.test.js`](../../../../tests/network/contracts.test.js) — see [contracts.md](../network/contracts.md).
 
 ---
 
@@ -38,12 +38,10 @@ This spec has no explicit Selenium tags. It runs under the `api` project.
 
 | Concept | Usage in this file |
 |---------|-------------------|
-| **`request` fixture** | HTTP client without browser |
-| **`beforeAll`** | Single login request shared across valid-credential tests |
-| **`APIResponse`** | Typed response stored in describe-scoped variables |
-| **`page.waitForRequest`** | Captures login POST from UI flow |
-| **`page.route` + `route.fulfill`** | Stubs 500 error on login endpoint |
-| **Page Object** | [`LoginPage`](../../../../pages/LoginPage.ts) for intercept block |
+| **`publicRequest()`** | HTTP client without browser (`support/api.js`) |
+| **`before()`** | Single login request shared across valid-credential tests |
+| **`validateWithSchema()`** | Ajv validation on API response body |
+| **Network contracts** | Spy/mock + schema in [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js) |
 
 ---
 
@@ -156,50 +154,20 @@ describe('API — POST /api/auth/login', () => {
 
 ---
 
-### Block 5 — Intercept — login flow
+### Block 5 — Network contracts (separate spec)
 
-```typescript
-  describe('Intercept — login flow validates network contract', () => {
-    it('API toggle sends POST with correct payload and token response', async ({ page }) => {
-      const login = new LoginPage(page)
-      const loginCall = page.waitForRequest(
-        (req) => req.url().includes(ENDPOINT) && req.method() === 'POST',
-      )
+Browser intercept + Ajv hard contract tests moved to [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js):
 
-      await login.visit()
-      await login.toggleUseApi()
-      await login.fillEmail(VALID.email)
-      await login.fillPassword(VALID.password)
-      await login.submit()
+```javascript
+helpers.net.spy('POST', ENDPOINT, { alias: 'loginCall' })
+await loginPage.toggleUseApi()
+await loginPage.loginWith(config.demoEmail, config.demoPassword)
 
-      const request = await loginCall
-      const response = await request.response()
-      expect(request.postDataJSON().email).toBe(VALID.email)
-      expect(response!.status()).toBe(200)
-    })
-
-    it('stubbed 500 keeps user on login page without crashing', async ({ page }) => {
-      await page.route('**/api/auth/login', (route) =>
-        route.fulfill({
-          status: 500,
-          contentType: 'application/json',
-          body: JSON.stringify({ error: 'Internal Server Error' }),
-        }),
-      )
-
-      const login = new LoginPage(page)
-      await login.visit()
-      await login.toggleUseApi()
-      await login.loginWith(VALID.email, VALID.password)
-
-      await expect(page).toHaveURL(/\/web\/login\.html/)
-    })
-  })
+const call = await waitForIntercept(helpers.net, 'loginCall')
+assertResponseSchema(call, loadFixture('schemas/auth-login.json'))
 ```
 
-- **Given:** login page with API toggle or stubbed 500.
-- **When:** user submits credentials.
-- **Then:** network contract is verified or error is handled gracefully without navigation.
+See [network/contracts.md](../network/contracts.md) for full walkthrough.
 
 ---
 
@@ -214,6 +182,5 @@ npx npm test tests/api/auth.api.test.js
 
 ## Related references
 
-- Auth helpers: [`support/auth.ts`](../../../../support/auth.ts)
-- Smoke API health (subset): [`tests/smoke/navigation.test.js`](../../../../tests/smoke/navigation.test.js)
-- Login UI suite: [`tests/auth/login.test.js`](../../../../tests/auth/login.test.js)
+- Network contracts: [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js)
+- Login UI + stub 500: [`tests/auth/login.test.js`](../../../../tests/auth/login.test.js)

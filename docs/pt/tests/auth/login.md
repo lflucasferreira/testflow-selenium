@@ -14,9 +14,9 @@ Esta suite valida o **fluxo completo de autenticação** da aplicação TestFlow
 - Rejeição de credenciais inválidas
 - Validação HTML5 e comportamento do checkbox "Remember me"
 - Proteção de rotas e redirect pós-login
-- Logout a partir de sessão autenticada
+- Interceptação de rede: spy com toggle de API e stub 500 (Fases 1 + 2)
 
-É a base para entender como [`LoginPage`](../../../../pages/LoginPage.ts) encapsula seletores e ações reutilizáveis.
+É a base para entender como [`LoginPage`](../../../../pages/LoginPage.js) encapsula seletores e ações reutilizáveis.
 
 ---
 
@@ -42,12 +42,13 @@ Este spec não possui tags Selenium explícitas. Roda no projeto `auth` em `.moc
 
 | Conceito | Uso neste arquivo |
 |----------|-------------------|
-| **Page Object** | [`LoginPage`](../../../../pages/LoginPage.ts) — métodos fluentes (`loginWith`, `shouldRedirectToDashboard`) |
-| **Aninhamento de `describe`** | Agrupa testes por tema (estrutura, credenciais válidas, inválidas, etc.) |
-| **`page.waitForRequest`** | Espiona `POST /api/auth/login` quando o toggle "Use API" está ativo |
-| **`helpers.executeScript() / readSessionStorage()`** | Inspeciona `sessionStorage` após login |
-| **Fixture `credentials.json`** | Carrega pares email/senha válidos/inválidos para testes negativos |
-| **`storageState`** | O projeto auth usa estado pré-salvo do `globalSetup`, mas os testes de login começam não autenticados via `LoginPage.visit()` |
+| **Page Object** | [`LoginPage`](../../../../pages/LoginPage.js) — métodos fluentes (`loginWith`, `shouldRedirectToDashboard`, `toggleUseApi`) |
+| **Aninhamento de `describe`** | Agrupa testes por tema (estrutura, credenciais válidas, inválidas, network intercept) |
+| **`helpers.net.spy()` + `interceptLogin()`** | Espiona `POST /api/auth/login` com toggle "Use API" |
+| **`stubLoginFailure()` + `waitForIntercept()`** | Mock 500 no login (Fase 2) |
+| **`helpers.readSessionStorage()`** | Inspeciona `sessionStorage` após login |
+| **Fixture `credentials.json`** | Pares email/senha válidos/inválidos |
+| **`clearSession()`** | Garante estado não autenticado no `beforeEach` |
 
 ---
 
@@ -55,100 +56,67 @@ Este spec não possui tags Selenium explícitas. Roda no projeto `auth` em `.moc
 
 ### Bloco 1 — Setup e Page Object
 
-```typescript
-import { test, expect } from 'mocha + chai'
-import { LoginPage } from '../../pages/LoginPage'
-import { DEMO_EMAIL, DEMO_PASSWORD } from '../../support/helpers'
-import credentials from '../../fixtures/credentials.json'
+```javascript
+const { getConfig } = require('../../support/driver')
+const { clearSession } = require('../../support/auth')
+const LoginPage = require('../../pages/LoginPage')
 
-describe('Authentication', () => {
-  beforeEach(async ({ page }) => {
-    await new LoginPage(page).visit()
+describe('Authentication @regression', function () {
+  let loginPage
+
+  beforeEach(async function () {
+    const helpers = getHelpers()
+    await clearSession(helpers)
+    loginPage = new LoginPage(helpers)
+    await loginPage.open()
   })
 ```
 
-- **Dado:** cada teste começa na página de login.
-- **Quando:** `LoginPage.visit()` navega para `/web/login.html`.
-- **Então:** estado limpo — nenhuma sessão prévia assumida (exceto onde o teste cria uma).
+- **Dado:** cada teste começa na página de login com sessão limpa.
+- **Quando:** `LoginPage.open()` navega para `/web/login.html`.
+- **Então:** nenhum auth prévio é assumido.
 
 ---
 
 ### Bloco 2 — Estrutura da página
 
-```typescript
-  describe('Page structure', () => {
-    it('renders all form elements', async ({ page }) => {
-      const login = new LoginPage(page)
-      await expect(login.emailInput()).toBeVisible()
-      await expect(login.passwordInput()).toBeVisible()
-      await expect(login.submitBtn()).toBeVisible()
-      await expect(login.submitBtn()).toBeEnabled()
-      await expect(login.rememberCheckbox()).toBeAttached()
-      await expect(login.useApiCheckbox()).toBeAttached()
-    })
+```javascript
+await helpers.getLocatedByTestId('login-use-api') // checkbox oculto — attached, não visible
 ```
 
-- **Dado:** a página de login está carregada.
-- **Quando:** elementos do formulário são consultados via métodos do Page Object.
-- **Então:** email, senha, submit, remember-me e toggle de API estão presentes e interativos.
+**Teste com toggle de API (Fase 1 — spy):**
 
----
+```javascript
+const { interceptLogin } = require('../../support/network/presets')
+const { waitForIntercept, assertRequestStatus } = require('../../support/network/assertions')
 
-### Bloco 3 — Credenciais válidas
+interceptLogin(helpers.net)
+await loginPage.toggleUseApi()
+await loginPage.loginWith(config.demoEmail, config.demoPassword)
 
-```typescript
-  describe('Valid credentials', () => {
-    it('logs in via UI and redirects to dashboard', async ({ page }) => {
-      const login = new LoginPage(page)
-      await login.loginWith(DEMO_EMAIL, DEMO_PASSWORD)
-      await login.shouldRedirectToDashboard()
-    })
+const call = await waitForIntercept(helpers.net, 'loginApi')
+assertRequestStatus(call, 200)
+await loginPage.shouldRedirectToDashboard()
 ```
 
-- **Dado:** credenciais DEMO válidas.
-- **Quando:** o usuário submete o formulário de login.
-- **Então:** o browser navega para o dashboard.
+**Network intercept — stub 500 (Fase 2 — mock):**
 
-**Teste com toggle de API:**
+```javascript
+await stubLoginFailure(helpers.net, 500)
+await loginPage.toggleUseApi()
+await loginPage.loginWith(config.demoEmail, config.demoPassword)
 
-```typescript
-    it('logs in with API toggle enabled', async ({ page }) => {
-      const login = new LoginPage(page)
-      const loginRequest = page.waitForRequest((req) =>
-        req.url().includes('/api/auth/login') && req.method() === 'POST',
-      )
-
-      await login.toggleUseApi()
-      await login.loginWith(DEMO_EMAIL, DEMO_PASSWORD)
-
-      const request = await loginRequest
-      const response = await request.response()
-      expect(response?.status()).toBe(200)
-      await login.shouldRedirectToDashboard()
-    })
+await waitForIntercept(helpers.net, 'loginFail')
+await loginPage.shouldBeOnLoginPage()
 ```
-
-- **Dado:** o checkbox "Use API" está habilitado.
-- **Quando:** o login é submetido.
-- **Então:** um POST para `/api/auth/login` retorna 200 e o usuário chega ao dashboard.
 
 **Session storage:**
 
-```typescript
-    it('sets auth data in sessionStorage after login', async ({ page }) => {
-      await new LoginPage(page).loginWith(DEMO_EMAIL, DEMO_PASSWORD)
-      const auth = await page.evaluate(() => {
-        const raw = sessionStorage.getItem('sandbox-auth')
-        return raw ? JSON.parse(raw) : null
-      })
-      expect(auth).not.toBeNull()
-      expect(auth.email).toBe(DEMO_EMAIL)
-    })
+```javascript
+const raw = await helpers.readSessionStorage('sandbox-auth')
+const auth = JSON.parse(raw)
+expect(auth.email).to.equal(config.demoEmail)
 ```
-
-- **Dado:** um login via UI bem-sucedido.
-- **Quando:** `sessionStorage` é lido via `page.evaluate`.
-- **Então:** `sandbox-auth` contém o email do usuário.
 
 ---
 
@@ -226,6 +194,8 @@ npm run test:ui -- tests/auth/login.test.js
 
 ## Referências relacionadas
 
-- Page Object: [`pages/LoginPage.ts`](../../../../pages/LoginPage.ts)
+- Page Object: [`pages/LoginPage.js`](../../../../pages/LoginPage.js)
+- Network presets: [`support/network/presets.js`](../../../../support/network/presets.js)
+- Contratos hard: [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js)
 - Fixture de credenciais: [`fixtures/credentials.json`](../../../../fixtures/credentials.json)
-- Helpers de auth: [`support/auth.ts`](../../../../support/auth.ts)
+- Helpers de auth: [`support/auth.js`](../../../../support/auth.js)

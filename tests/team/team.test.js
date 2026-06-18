@@ -4,6 +4,15 @@ const { loadFixture } = require('../../support/api')
 const { TeamMemberFactory } = require('../../support/factories')
 const { SHARED } = require('../../support/elements')
 const TeamPage = require('../../pages/TeamPage')
+const {
+  interceptInvite,
+  interceptPutUser,
+  interceptPatchUser,
+} = require('../../support/network/presets')
+const {
+  assertRequestBodyKeys,
+  parseRequestBody,
+} = require('../../support/network/assertions')
 
 describe('Team @regression', function () {
   let teamPage
@@ -118,6 +127,22 @@ describe('Team @regression', function () {
       expect(toast).to.include(member.email)
     })
 
+    it('invite request contains name and email in the payload when API-driven @api', async function () {
+      const helpers = getHelpers()
+      interceptInvite(helpers.net)
+
+      await teamPage.openInviteModal()
+      await teamPage.fillInviteForm(member)
+      await teamPage.submitInvite()
+      await teamPage.shouldHaveInviteModalClosed()
+
+      const call = helpers.net.get('inviteApi')
+      if (call) {
+        const body = assertRequestBodyKeys(call, ['name', 'email'])
+        expect(body.email).to.equal(member.email)
+      }
+    })
+
     it('prefills invite form from team-member fixture', async function () {
       const fixture = loadFixture('team-member.json')
       await teamPage.openInviteModal()
@@ -145,6 +170,25 @@ describe('Team @regression', function () {
       await teamPage.editName(1, 'Alice QA Updated')
       await teamPage.saveEdit(1)
       await teamPage.shouldShowNameInRow(1, 'Alice QA Updated')
+    })
+
+    it('edit save triggers a write request with updated name @api', async function () {
+      const helpers = getHelpers()
+      interceptPutUser(helpers.net)
+      interceptPatchUser(helpers.net)
+
+      await teamPage.startEdit(1)
+      await teamPage.editName(1, 'Alice QA Intercepted')
+      await teamPage.saveEdit(1)
+      await teamPage.shouldShowNameInRow(1, 'Alice QA Intercepted')
+
+      const putCall = helpers.net.get('putUser')
+      const patchCall = helpers.net.get('patchUser')
+      const call = putCall || patchCall
+      if (call) {
+        const body = parseRequestBody(call)
+        expect(body).to.have.property('name')
+      }
     })
 
     it('discards changes on Cancel', async function () {

@@ -48,11 +48,12 @@ npm run test:auth                           # suite auth
 | Advanced | [advanced.md](tests/advanced/advanced.md) | [`tests/advanced/advanced.test.js`](../../tests/advanced/advanced.test.js) |
 | UI States | [states.md](tests/states/states.md) | [`tests/states/states.test.js`](../../tests/states/states.test.js) |
 
-### API
+### API & Network
 
 | Suite | Documentação | Arquivo de teste |
 |-------|--------------|------------------|
 | API — contrato auth | [auth.api.md](tests/api/auth.api.md) | [`tests/api/auth.api.test.js`](../../tests/api/auth.api.test.js) |
+| Network — contratos hard | [contracts.md](tests/network/contracts.md) | [`tests/network/contracts.test.js`](../../tests/network/contracts.test.js) |
 
 > Os testes de smoke em [`navigation.test.js`](../../tests/smoke/navigation.test.js) também cobrem health, login, lista de users e endpoints de erro.
 
@@ -68,6 +69,7 @@ Os documentos cobrem, entre outros:
 - **Page Object Model:** classes em [`pages/`](../../pages/)
 - **Helpers:** `getByTestId`, `clickByTestId`, waits explícitos em [`support/helpers.js`](../../support/helpers.js)
 - **Testes de API:** `publicRequest`, validação JSON Schema com Ajv
+- **Interceptação de rede (CDP):** `helpers.net` via [`NetworkInterceptor`](../../support/network/NetworkInterceptor.js) — spy, mock, `waitForIntercept`, presets em [`support/network/presets.js`](../../support/network/presets.js)
 - **Dados de teste:** fixtures JSON em [`fixtures/`](../../fixtures/), factories em [`support/factories/`](../../support/factories/)
 - **Seletores:** `data-testid` via `helpers.getByTestId` — veja [`selector-strategy.md`](../selector-strategy.md)
 - **Relatórios:** mochawesome local · Allure no CI/GitHub Pages

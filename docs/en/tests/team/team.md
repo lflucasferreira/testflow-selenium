@@ -17,7 +17,9 @@ This suite validates the **Team page** — a data-rich table with search, filter
 - Inline row editing with optional API interception
 - Framework list filter
 
-It demonstrates [`TeamPage`](../../../../pages/TeamPage.ts) and network spying with `page.waitForRequest`.
+It demonstrates [`TeamPage`](../../../../pages/TeamPage.js) and optional network spying with `helpers.net` presets.
+
+> **Note:** In the current TestFlow build, invite and inline edit are **UI-only** (no real `/api/` calls). Spy assertions use `helpers.net.get(alias)` with `if (call)` — same pattern as Cypress optional intercept checks.
 
 ---
 
@@ -43,11 +45,12 @@ This spec has no explicit Selenium tags. It runs under the `team` project.
 
 | Concept | Usage in this file |
 |---------|-------------------|
-| [`visitAuthenticated`](../../../../support/auth.ts) | API login + direct navigation to `/web/team.html` |
-| **Page Object** | [`TeamPage`](../../../../pages/TeamPage.ts) — table, search, modal, edit helpers |
-| **`page.waitForRequest`** | Captures POST/PUT/PATCH on invite and edit save |
-| **`locator.evaluateAll`** | Reads cell text for sort order assertions |
-| **`postDataJSON()`** | Inspects request payload from intercepted calls |
+| [`visitWithSession`](../../../../support/auth.js) | API login + navigation to `/web/team.html` |
+| **Page Object** | [`TeamPage`](../../../../pages/TeamPage.js) |
+| **`interceptInvite()`** | Spy POST `/api/**` — alias `inviteApi` |
+| **`interceptPutUser()` / `interceptPatchUser()`** | Spy write requests on inline edit |
+| **`helpers.net.get(alias)`** | Optional assert when API is actually called |
+| **`assertRequestBodyKeys(call, keys)`** | Validates captured request payload |
 
 ---
 
@@ -161,60 +164,42 @@ describe('Team', () => {
 
 ---
 
-### Block 5 — Invite member modal
+### Block 5 — Invite with optional network spy
 
-```typescript
-  describe('Invite member modal', () => {
-    it('shows validation error when name is empty', async ({ page }) => {
-      const team = new TeamPage(page)
-      await team.openInviteModal()
-      await team.fillInviteForm({ email: teamMember.new.email })
-      await team.submitInvite()
-      await team.shouldShowInviteError('required')
-    })
+```javascript
+const { interceptInvite } = require('../../support/network/presets')
+const { assertRequestBodyKeys } = require('../../support/network/assertions')
 
-    it('adds a new row after successful invite', async ({ page }) => {
-      const team = new TeamPage(page)
-      await team.openInviteModal()
-      await team.fillInviteForm(teamMember.new)
-      await team.submitInvite()
-      await team.shouldHaveInviteModalClosed()
-      await expect(helpers.getByTestId('toast-message')).toContainText(teamMember.new.email)
-    })
-  })
+interceptInvite(helpers.net)
+await teamPage.openInviteModal()
+await teamPage.fillInviteForm(member)
+await teamPage.submitInvite()
+
+const call = helpers.net.get('inviteApi')
+if (call) {
+  const body = assertRequestBodyKeys(call, ['name', 'email'])
+  expect(body.email).to.equal(member.email)
+}
 ```
 
-- **Given:** the invite modal is open.
-- **When:** the user submits with invalid or valid data.
-- **Then:** validation errors appear or a new member is added with a success toast.
+- **Given:** invite spy is registered.
+- **When:** invite succeeds in UI.
+- **Then:** if the app calls the API, payload is validated; otherwise test still passes.
 
----
+### Block 6 — Inline edit with optional write spy
 
-### Block 6 — Inline editing
+```javascript
+interceptPutUser(helpers.net)
+interceptPatchUser(helpers.net)
+await teamPage.startEdit(1)
+await teamPage.editName(1, 'Alice QA Intercepted')
+await teamPage.saveEdit(1)
 
-```typescript
-  describe('Inline editing', () => {
-    it('updates the row after saving a new name', async ({ page }) => {
-      const team = new TeamPage(page)
-      await team.startEdit(1)
-      await team.editName(1, 'Alice QA Updated')
-      await team.saveEdit(1)
-      await expect(team.nameCell(1)).toContainText('Alice QA Updated')
-    })
-
-    it('discards changes on Cancel', async ({ page }) => {
-      const team = new TeamPage(page)
-      await team.startEdit(1)
-      await team.editName(1, 'Should Not Save')
-      await team.cancelEdit(1)
-      await expect(team.nameCell(1)).not.toContainText('Should Not Save')
-    })
-  })
+const call = helpers.net.get('putUser') || helpers.net.get('patchUser')
+if (call) {
+  expect(parseRequestBody(call)).to.have.property('name')
+}
 ```
-
-- **Given:** a row in view mode.
-- **When:** Edit is clicked, name is changed, and Save or Cancel is pressed.
-- **Then:** the row reflects the saved name or reverts on cancel.
 
 ---
 
@@ -229,6 +214,5 @@ npx npm test tests/team/team.test.js
 
 ## Related references
 
-- Page Object: [`pages/TeamPage.ts`](../../../../pages/TeamPage.ts)
-- Fixture: [`fixtures/team-member.json`](../../../../fixtures/team-member.json)
-- Auth helpers: [`support/auth.ts`](../../../../support/auth.ts)
+- Page Object: [`pages/TeamPage.js`](../../../../pages/TeamPage.js)
+- Network presets: [`support/network/presets.js`](../../../../support/network/presets.js)

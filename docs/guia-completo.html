@@ -106,7 +106,7 @@
         <ul>
           <li><a href="#api-request">request fixture</a></li>
           <li><a href="#validate-schema">validateSchema</a></li>
-          <li><a href="#page-route">page.route — spy &amp; mock</a></li>
+          <li><a href="#page-route">helpers.net — spy &amp; mock (CDP)</a></li>
           <li><a href="#intercept-ui">Intercept na UI</a></li>
           <li><a href="#auth-helpers">Auth helpers</a></li>
         </ul>
@@ -699,50 +699,50 @@ for (const user of body.users) {
         </section>
 
         <section id="page-route">
-          <h2>page.route — spy &amp; mock</h2>
-          <pre><code class="language-typescript">// Spy — payload e status do login API
-const loginCall = page.waitForRequest(
-  (req) =&gt; req.url().includes('/api/auth/login') &amp;&amp; req.method() === 'POST',
-)
-await login.toggleUseApi()
-await login.loginWith(DEMO_EMAIL, DEMO_PASSWORD)
-const req = await loginCall
-expect(req.postDataJSON().email).toBe(DEMO_EMAIL)
-expect((await req.response())?.status()).toBe(200)
+          <h2>helpers.net — spy &amp; mock (CDP)</h2>
+          <p>Equivalente ao <code>cy.intercept</code> do Cypress / <code>page.route</code> do Playwright. Requer Chrome. Anexado em <code>tests/hooks.js</code> como <code>helpers.net</code>.</p>
+          <pre><code class="language-javascript">const { interceptLogin, stubLoginFailure, mockApiGet } = require('./support/network/presets')
+const { waitForIntercept, assertResponseSchema } = require('./support/network/assertions')
 
-// Mock — lista vazia de users
-await page.route(/\/api\/users/, (route) =&gt;
-  route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ users: [] }),
-  }),
-)
-await page.reload()</code></pre>
-          <p>Equivalente ao <code>cy.intercept</code> do Cypress.</p>
+// Fase 1 — Spy
+interceptLogin(helpers.net)
+await loginPage.toggleUseApi()
+await loginPage.loginWith(config.demoEmail, config.demoPassword)
+const call = await waitForIntercept(helpers.net, 'loginApi')
+expect(call.response.status).to.equal(200)
+
+// Fase 2 — Mock lista vazia
+await mockApiGet(helpers.net, 'users/empty-list', /\/api\/users/)
+await helpers.clickByTestId('fetch-users-btn')
+await waitForIntercept(helpers.net, 'mock_users_empty-list')
+
+// Fase 2 — Mock 500 login
+await stubLoginFailure(helpers.net, 500)
+
+// Fase 3 — Contrato Ajv
+assertResponseSchema(call, loadFixture('schemas/auth-login.json'))</code></pre>
+          <div class="command-tags">
+            <span class="cmd-tag">interceptLogin</span>
+            <span class="cmd-tag">interceptGetUsers</span>
+            <span class="cmd-tag">stubLoginFailure</span>
+            <span class="cmd-tag">mockApiGet</span>
+            <span class="cmd-tag">interceptSlowApi</span>
+            <span class="cmd-tag">waitForIntercept</span>
+          </div>
         </section>
 
         <section id="intercept-ui">
-          <h2>Intercept na UI — Team &amp; Invite</h2>
-          <pre><code class="language-typescript">// Spy POST invite
-const inviteRequest = page.waitForRequest(
-  (req) =&gt; req.method() === 'POST' &amp;&amp; req.url().includes('/api/'),
-).catch(() =&gt; null)
+          <h2>Intercept na UI — Team &amp; Settings (opcional)</h2>
+          <p>No TestFlow atual, invite/senha/rotate são UI-only. Use <code>helpers.net.get(alias)</code> com <code>if (call)</code>, como no Cypress.</p>
+          <pre><code class="language-javascript">const { interceptInvite } = require('./support/network/presets')
 
-await team.openInviteModal()
-await team.fillInviteForm(teamMember.new)
-await team.submitInvite()
+interceptInvite(helpers.net)
+await teamPage.submitInvite()
 
-const req = await inviteRequest
-if (req) {
-  expect(req.postDataJSON().email).toBe(teamMember.new.email)
-}
-
-// Spy PUT ou PATCH inline edit
-const writeReq = Promise.race([
-  page.waitForRequest((r) =&gt; r.method() === 'PUT' &amp;&amp; r.url().includes('/api/')),
-  page.waitForRequest((r) =&gt; r.method() === 'PATCH' &amp;&amp; r.url().includes('/api/')),
-])</code></pre>
+const call = helpers.net.get('inviteApi')
+if (call) {
+  assertRequestBodyKeys(call, ['name', 'email'])
+}</code></pre>
         </section>
 
         <section id="auth-helpers">

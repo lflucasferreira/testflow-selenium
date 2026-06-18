@@ -14,9 +14,9 @@ This suite validates the **full authentication flow** of the TestFlow applicatio
 - Rejection of invalid credentials
 - HTML5 validation and "Remember me" checkbox behavior
 - Route protection and post-login redirect
-- Logout from an authenticated session
+- Network intercept: API toggle spy and stubbed 500 (Phase 1 + 2)
 
-It is the foundation for understanding how [`LoginPage`](../../../../pages/LoginPage.ts) encapsulates reusable selectors and actions.
+It is the foundation for understanding how [`LoginPage`](../../../../pages/LoginPage.js) encapsulates reusable selectors and actions.
 
 ---
 
@@ -42,12 +42,13 @@ This spec has no explicit Selenium tags. It runs under the `auth` project in `.m
 
 | Concept | Usage in this file |
 |---------|-------------------|
-| **Page Object** | [`LoginPage`](../../../../pages/LoginPage.ts) — fluent methods (`loginWith`, `shouldRedirectToDashboard`) |
-| **`describe` nesting** | Groups tests by theme (structure, valid credentials, invalid, etc.) |
-| **`page.waitForRequest`** | Spies on `POST /api/auth/login` when "Use API" toggle is active |
-| **`helpers.executeScript() / readSessionStorage()`** | Inspects `sessionStorage` after login |
+| **Page Object** | [`LoginPage`](../../../../pages/LoginPage.js) — fluent methods (`loginWith`, `shouldRedirectToDashboard`, `toggleUseApi`) |
+| **`describe` nesting** | Groups tests by theme (structure, valid credentials, invalid, network intercept) |
+| **`helpers.net.spy()` + `interceptLogin()`** | Spies on `POST /api/auth/login` when "Use API" toggle is active |
+| **`stubLoginFailure()` + `waitForIntercept()`** | Mocks 500 on login endpoint (Phase 2) |
+| **`helpers.readSessionStorage()`** | Inspects `sessionStorage` after login |
 | **`credentials.json` fixture** | Loads valid/invalid email/password pairs for negative tests |
-| **`storageState`** | Auth project uses pre-saved state from `globalSetup`, but login tests start unauthenticated via `LoginPage.visit()` |
+| **`clearSession()`** | Ensures unauthenticated state in `beforeEach` |
 
 ---
 
@@ -55,21 +56,25 @@ This spec has no explicit Selenium tags. It runs under the `auth` project in `.m
 
 ### Block 1 — Setup and Page Object
 
-```typescript
-import { test, expect } from 'mocha + chai'
-import { LoginPage } from '../../pages/LoginPage'
-import { DEMO_EMAIL, DEMO_PASSWORD } from '../../support/helpers'
-import credentials from '../../fixtures/credentials.json'
+```javascript
+const { getConfig } = require('../../support/driver')
+const { clearSession } = require('../../support/auth')
+const LoginPage = require('../../pages/LoginPage')
 
-describe('Authentication', () => {
-  beforeEach(async ({ page }) => {
-    await new LoginPage(page).visit()
+describe('Authentication @regression', function () {
+  let loginPage
+
+  beforeEach(async function () {
+    const helpers = getHelpers()
+    await clearSession(helpers)
+    loginPage = new LoginPage(helpers)
+    await loginPage.open()
   })
 ```
 
-- **Given:** each test starts on the login page.
-- **When:** `LoginPage.visit()` navigates to `/web/login.html`.
-- **Then:** clean state — no prior session assumed (except where the test creates one).
+- **Given:** each test starts on the login page with a clean session.
+- **When:** `LoginPage.open()` navigates to `/web/login.html`.
+- **Then:** no prior auth data is assumed.
 
 ---
 
@@ -109,46 +114,50 @@ describe('Authentication', () => {
 - **When:** the user submits the login form.
 - **Then:** the browser navigates to the dashboard.
 
-**API toggle test:**
+**API toggle test (Phase 1 — spy):**
 
-```typescript
-    it('logs in with API toggle enabled', async ({ page }) => {
-      const login = new LoginPage(page)
-      const loginRequest = page.waitForRequest((req) =>
-        req.url().includes('/api/auth/login') && req.method() === 'POST',
-      )
+```javascript
+const { interceptLogin } = require('../../support/network/presets')
+const { waitForIntercept, assertRequestStatus } = require('../../support/network/assertions')
 
-      await login.toggleUseApi()
-      await login.loginWith(DEMO_EMAIL, DEMO_PASSWORD)
+interceptLogin(helpers.net)
+await loginPage.toggleUseApi()
+await loginPage.loginWith(config.demoEmail, config.demoPassword)
 
-      const request = await loginRequest
-      const response = await request.response()
-      expect(response?.status()).toBe(200)
-      await login.shouldRedirectToDashboard()
-    })
+const call = await waitForIntercept(helpers.net, 'loginApi')
+assertRequestStatus(call, 200)
+await loginPage.shouldRedirectToDashboard()
 ```
 
-- **Given:** "Use API" checkbox is enabled.
+- **Given:** "Use API" checkbox is enabled (`toggleUseApi` clicks hidden input via JS).
 - **When:** login is submitted.
-- **Then:** a POST to `/api/auth/login` returns 200 and the user reaches the dashboard.
+- **Then:** CDP captures POST `/api/auth/login` with status 200 and user reaches dashboard.
+
+**Network intercept — stub 500 (Phase 2 — mock):**
+
+```javascript
+const { stubLoginFailure } = require('../../support/network/presets')
+
+await stubLoginFailure(helpers.net, 500)
+await loginPage.toggleUseApi()
+await loginPage.loginWith(config.demoEmail, config.demoPassword)
+
+await waitForIntercept(helpers.net, 'loginFail')
+await loginPage.shouldBeOnLoginPage()
+```
+
+- **Given:** login endpoint is mocked to return 500.
+- **When:** API toggle login is submitted.
+- **Then:** user stays on login page without crash.
 
 **Session storage:**
 
-```typescript
-    it('sets auth data in sessionStorage after login', async ({ page }) => {
-      await new LoginPage(page).loginWith(DEMO_EMAIL, DEMO_PASSWORD)
-      const auth = await page.evaluate(() => {
-        const raw = sessionStorage.getItem('sandbox-auth')
-        return raw ? JSON.parse(raw) : null
-      })
-      expect(auth).not.toBeNull()
-      expect(auth.email).toBe(DEMO_EMAIL)
-    })
+```javascript
+await loginPage.loginWith(config.demoEmail, config.demoPassword)
+const raw = await helpers.readSessionStorage('sandbox-auth')
+const auth = JSON.parse(raw)
+expect(auth.email).to.equal(config.demoEmail)
 ```
-
-- **Given:** a successful UI login.
-- **When:** `sessionStorage` is read via `page.evaluate`.
-- **Then:** `sandbox-auth` contains the user's email.
 
 ---
 
@@ -226,6 +235,8 @@ npm run test:ui -- tests/auth/login.test.js
 
 ## Related references
 
-- Page Object: [`pages/LoginPage.ts`](../../../../pages/LoginPage.ts)
+- Page Object: [`pages/LoginPage.js`](../../../../pages/LoginPage.js)
+- Network presets: [`support/network/presets.js`](../../../../support/network/presets.js)
+- Hard contracts: [`tests/network/contracts.test.js`](../../../../tests/network/contracts.test.js)
 - Credentials fixture: [`fixtures/credentials.json`](../../../../fixtures/credentials.json)
-- Auth helpers: [`support/auth.ts`](../../../../support/auth.ts)
+- Auth helpers: [`support/auth.js`](../../../../support/auth.js)

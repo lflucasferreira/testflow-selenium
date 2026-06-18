@@ -17,7 +17,9 @@ Esta suite valida a **página Settings** — perfil, notificações, segurança,
 - Save de URL de webhook
 - Diálogo de confirmação de exclusão de conta
 
-Demonstra [`SettingsPage`](../../../../pages/SettingsPage.ts) e o handler `page.once('dialog')` do Selenium.
+Demonstra [`SettingsPage`](../../../../pages/SettingsPage.js) e spy opcional via `interceptPasswordChange` / `interceptRotateToken`.
+
+> **Nota:** Troca de senha e rotação de token são **somente UI** no TestFlow atual. Payload de rede só é validado quando `helpers.net.get(alias)` retorna uma chamada.
 
 ---
 
@@ -43,10 +45,10 @@ Este spec não possui tags Selenium explícitas. Roda no projeto `settings`.
 | Conceito | Uso neste arquivo |
 |----------|-------------------|
 | [`visitAuthenticated`](../../../../support/auth.ts) | Login via API + navegação para `/web/settings.html` |
-| **Page Object** | [`SettingsPage`](../../../../pages/SettingsPage.ts) |
-| **`page.once('dialog')`** | Trata `confirm()` nativo na exclusão de conta |
-| **`page.waitForRequest` / `waitForResponse`** | Captura chamadas de troca de senha e rotação de token |
-| **`selectOption`** | Altera dropdown de timezone |
+| **Page Object** | [`SettingsPage`](../../../../pages/SettingsPage.js) |
+| **`interceptPasswordChange()`** | Spy POST `/api/**` — alias `passwordChange` |
+| **`interceptRotateToken()`** | Spy em `/api/` — alias `rotateRequest` |
+| **`helpers.net.get(alias)`** | Assert opcional (fluxos UI-only) |
 
 ---
 
@@ -164,17 +166,24 @@ describe('Settings', () => {
 
     it('rotate token triggers a request and response contains new token', async ({ page }) => {
       const settings = new SettingsPage(page)
-      const rotateRequest = page.waitForResponse(
-        (res) => res.url().includes('/api/'),
-        { timeout: 3000 },
-      ).catch(() => null)
+      interceptPasswordChange(helpers.net)
+      await settings.submitPasswordChange('Demo123!', 'NewPass123!')
 
+      const call = helpers.net.get('passwordChange')
+      if (call) {
+        const body = assertRequestBodyKeys(call, ['currentPassword', 'newPassword'])
+        expect(body.newPassword).to.equal('NewPass123!')
+      }
+    })
+
+    it('rotate token triggers a request with token response when API-driven @api', async function () {
+      interceptRotateToken(helpers.net)
       await settings.rotateToken()
-      const interception = await rotateRequest
-      if (interception) {
-        expect(interception.status()).toBe(200)
-        const body = await interception.json()
-        expect(typeof body.token).toBe('string')
+
+      const call = helpers.net.get('rotateRequest')
+      if (call) {
+        assertRequestStatus(call, 200)
+        assertResponseHasToken(call)
       }
     })
   })
@@ -220,5 +229,5 @@ npx npm test tests/settings/settings.test.js
 
 ## Referências relacionadas
 
-- Page Object: [`pages/SettingsPage.ts`](../../../../pages/SettingsPage.ts)
-- Helpers de auth: [`support/auth.ts`](../../../../support/auth.ts)
+- Page Object: [`pages/SettingsPage.js`](../../../../pages/SettingsPage.js)
+- Network presets: [`support/network/presets.js`](../../../../support/network/presets.js)
